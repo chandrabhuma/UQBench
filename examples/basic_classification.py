@@ -1,0 +1,40 @@
+
+import numpy as np
+from uqbench import classification_report
+
+# Reproducibility
+np.random.seed(42)
+
+# Generate example probabilities for 100 samples and 3 classes
+probabilities = np.random.dirichlet(
+    alpha=[2, 2, 2],
+    size=100
+)
+
+# Example ground-truth class labels
+y_true = np.random.randint(0, 3, size=100)
+
+class_names = ["Class A", "Class B", "Class C"]
+
+# Generate UQBench classification report
+report = classification_report(
+    probabilities=probabilities,
+    y_true=y_true,
+    class_names=class_names
+)
+
+# Display summary
+report.summary()
+
+# Display per-sample results
+print("\nPer-sample results:")
+print(report.sample_results().head())
+
+# Display calibration results
+print("\nCalibration results:")
+print(report.calibration_results())
+
+# Generate visualizations
+report.plot_reliability_diagram()
+report.plot_confidence_distribution()
+report.plot_uncertainty_distribution()
