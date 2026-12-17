@@ -9,7 +9,7 @@
   <a href="https://github.com/chandrabhuma/UQBench">
     <img src="https://img.shields.io/badge/Project-UQBench-2563EB?style=for-the-badge" alt="UQBench">
   </a>
-  <img src="https://img.shields.io/badge/Version-0.1.0--alpha-orange?style=for-the-badge" alt="Version 0.1.0 Alpha">
+  <img src="https://img.shields.io/badge/Version-0.2.0-blue?style=for-the-badge" alt="Version 0.2.0">
   <img src="https://img.shields.io/badge/Python-3.9%2B-blue?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License">
 </p>
@@ -35,7 +35,7 @@ UQBench addresses this need through a unified interface for analyzing class-prob
 
 The toolbox supports both labelled and unlabelled probability predictions, providing sample-level uncertainty measurements, aggregate evaluation metrics, and diagnostic visualizations.
 
-**Current release:** `v0.1.0` — Alpha
+**Current release:** `v0.2.0`
 
 ---
 
@@ -393,3 +393,53 @@ See the [`LICENSE`](LICENSE) file for details.
 <p align="center">
   <strong>UQBench — Towards More Reliable and Trustworthy Machine Learning.</strong>
 </p>
+
+---
+
+## ◈ Exporting Results
+
+UQBench provides an `export_results()` method to export classification
+analysis results into CSV files and diagnostic plots in PNG or PDF format.
+
+### Basic Usage
+
+```python
+exported_files = report.export_results(
+    output_dir="UQBench_Results",
+    formats=["csv", "png", "pdf"]
+)
+```
+
+### Supported Export Formats
+
+| Format | Exported Content |
+|:---|:---|
+| CSV | Sample-level results, uncertainty metrics, summary metrics, and calibration results when labels are available. |
+| PNG | Confidence distribution, uncertainty distribution, and reliability diagram when labels are available. |
+| PDF | Diagnostic plots in PDF format. |
+
+### Output Structure
+
+```text
+UQBench_Results/
+    CSV/
+        sample_results.csv
+        uncertainty_metrics.csv
+        summary_metrics.csv
+        calibration_results.csv
+    Plots/
+        confidence_distribution.png
+        uncertainty_distribution.png
+        reliability_diagram.png
+```
+
+Calibration results and reliability diagrams are generated only when
+ground-truth labels are provided.
+
+You can also select individual formats:
+
+```python
+report.export_results(output_dir="My_Results", formats=["csv"])
+```
+
+The method returns a dictionary containing the paths of the exported files.

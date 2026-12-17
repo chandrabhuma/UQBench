@@ -1,0 +1,96 @@
+
+import numpy as np
+import pytest
+
+import matplotlib.pyplot as plt
+
+from uqbench import classification_report
+
+
+@pytest.fixture
+def test_data():
+    np.random.seed(42)
+
+    n_samples = 100
+    n_classes = 4
+
+    y_true = np.random.randint(0, n_classes, n_samples)
+    probabilities = np.zeros((n_samples, n_classes))
+
+    for i in range(n_samples):
+        alpha = np.ones(n_classes) * 0.5
+        alpha[y_true[i]] = 5.0
+        probabilities[i] = np.random.dirichlet(alpha)
+
+    return probabilities, y_true
+
+
+def test_export_all_formats(tmp_path, test_data, monkeypatch):
+
+    monkeypatch.setattr(plt, "show", lambda: None)
+
+    probabilities, y_true = test_data
+
+    report = classification_report(
+        probabilities=probabilities,
+        y_true=y_true
+    )
+
+    exported = report.export_results(
+        output_dir=str(tmp_path),
+        formats=["csv", "png", "pdf"]
+    )
+
+    assert len(exported) == 10
+
+    for file_path in exported.values():
+        assert tmp_path.joinpath(
+            file_path.replace(str(tmp_path) + "/", "")
+        ).exists()
+
+
+def test_export_without_labels(tmp_path, test_data, monkeypatch):
+
+    monkeypatch.setattr(plt, "show", lambda: None)
+
+    probabilities, _ = test_data
+
+    report = classification_report(probabilities=probabilities)
+
+    exported = report.export_results(
+        output_dir=str(tmp_path),
+        formats=["csv", "png"]
+    )
+
+    assert "sample_results" in exported
+    assert "uncertainty_metrics" in exported
+    assert "summary_metrics" in exported
+
+    assert "calibration_results" not in exported
+    assert "reliability_diagram_png" not in exported
+
+
+def test_export_invalid_format(tmp_path, test_data):
+
+    probabilities, y_true = test_data
+
+    report = classification_report(probabilities, y_true)
+
+    with pytest.raises(ValueError):
+        report.export_results(
+            output_dir=str(tmp_path),
+            formats=["csv", "jpg"]
+        )
+
+
+def test_export_empty_formats(tmp_path, test_data):
+
+    probabilities, y_true = test_data
+
+    report = classification_report(probabilities, y_true)
+
+    with pytest.raises(ValueError):
+        report.export_results(
+            output_dir=str(tmp_path),
+            formats=[]
+        )
