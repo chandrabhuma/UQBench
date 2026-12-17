@@ -2,7 +2,7 @@
 ### A Python Toolbox for Uncertainty Quantification in Machine Learning
 
 <p align="center">
-  <img src="docs/images/uqbench-banner.png" alt="UQBench – Uncertainty Quantification for Machine Learning" width="100%">
+  <img src="https://github.com/chandrabhuma/UQBench/blob/main/uqbench/UQbench-banner.png" alt="UQBench – Uncertainty Quantification for Machine Learning" width="100%">
 </p>
 
 <p align="center">
