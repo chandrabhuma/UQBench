@@ -1,445 +1,250 @@
 # UQBench
-### A Python Toolbox for Uncertainty Quantification in Machine Learning Classification
+### A Python Toolbox for Uncertainty Quantification in Machine Learning
 
 <p align="center">
-  <strong>Beyond Accuracy: Understanding Prediction Confidence, Uncertainty, and Reliability.</strong>
+  <img src="docs/images/uqbench-banner.png" alt="UQBench – Uncertainty Quantification for Machine Learning" width="100%">
+</p>
+
+<p align="center">
+  <strong>Evaluate. Understand. Quantify.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/chandrabhuma/UQBench">
-    <img src="https://img.shields.io/badge/Project-UQBench-2563EB?style=for-the-badge" alt="UQBench">
+    <img src="https://img.shields.io/badge/version-0.2.0-blue.svg" alt="Version 0.2.0">
   </a>
-  <img src="https://img.shields.io/badge/Version-0.2.0-blue?style=for-the-badge" alt="Version 0.2.0">
-  <img src="https://img.shields.io/badge/Python-3.9%2B-blue?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License">
-</p>
-
-<p align="center">
-  <a href="https://github.com/chandrabhuma/UQBench/stargazers">
-    <img src="https://img.shields.io/github/stars/chandrabhuma/UQBench?style=social" alt="GitHub stars">
+  <a href="https://github.com/chandrabhuma/UQBench/blob/main/LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License">
   </a>
-  <a href="https://github.com/chandrabhuma/UQBench/network/members">
-    <img src="https://img.shields.io/github/forks/chandrabhuma/UQBench?style=social" alt="GitHub forks">
-  </a>
+  <img src="https://img.shields.io/badge/tests-48%20passed-brightgreen.svg" alt="Tests Passed">
+  <img src="https://img.shields.io/badge/status-active%20development-orange.svg" alt="Active Development">
 </p>
 
 ---
 
-## ◈ Overview
+## Overview
 
-**UQBench** is an open-source Python toolbox for evaluating predictive uncertainty, confidence, probability calibration, and probabilistic scoring in machine learning classification models.
+**UQBench** is an open-source Python toolbox designed to help researchers and machine learning practitioners evaluate and understand predictive uncertainty in classification models.
 
-Traditional classification evaluation primarily focuses on predictive accuracy. However, a reliable machine learning model should also provide meaningful confidence estimates and well-calibrated class probabilities.
+Traditional machine learning evaluation focuses primarily on predictive accuracy. However, a model's confidence in its predictions is equally important, particularly in applications where reliability and trustworthy predictions matter.
 
-UQBench addresses this need through a unified interface for analyzing class-probability predictions from different machine learning classifiers. It helps researchers investigate not only *what a model predicts*, but also *how confident and reliable those predictions are*.
+UQBench provides a collection of uncertainty metrics, calibration evaluation methods, and visualization tools to analyze the confidence and reliability of classification models.
 
-The toolbox supports both labelled and unlabelled probability predictions, providing sample-level uncertainty measurements, aggregate evaluation metrics, and diagnostic visualizations.
+The toolbox is designed to work with predicted class probabilities from different machine learning and deep learning classifiers.
 
-**Current release:** `v0.2.0`
+## Key Features
 
----
+- **Uncertainty Metrics:** Quantify predictive uncertainty using multiple probability-based measures.
+- **Classification Evaluation:** Evaluate model performance using accuracy, Brier score, and negative log-likelihood.
+- **Calibration Analysis:** Assess the agreement between predicted confidence and actual prediction accuracy.
+- **Reliability Visualization:** Generate reliability diagrams and other diagnostic plots.
+- **Result Export:** Export evaluation results as CSV, PNG, and PDF files.
+- **Model Independent:** Use probability outputs from different classification algorithms.
 
-## ✦ Key Features
+## Implemented Metrics and Methods
 
-| Capability | Description |
-|:---|:---|
-| Predictive Uncertainty | Quantifies uncertainty in class-probability distributions. |
-| Confidence Analysis | Evaluates prediction confidence and class separation. |
-| Probabilistic Scoring | Measures the quality of predicted class probabilities using ground-truth labels. |
-| Calibration Analysis | Evaluates agreement between predicted confidence and observed accuracy. |
-| Diagnostic Visualization | Generates reliability, confidence, and uncertainty plots. |
-| Label-Free Evaluation | Calculates predictive uncertainty without requiring ground-truth labels. |
+### 1. Predictive Uncertainty Metrics
 
----
-
-## ◈ Implemented Metrics
-
-### 1. Predictive Uncertainty
+UQBench currently implements the following uncertainty measures:
 
 | Metric | Description |
-|:---|:---|
-| Predictive Entropy | Measures uncertainty in the predicted probability distribution. |
-| Normalized Entropy | Normalizes predictive entropy by the maximum possible entropy. |
-| Variation Ratio | Measures predictive uncertainty as one minus the maximum class probability. |
-| Gini Uncertainty | Measures probability dispersion across the predicted classes. |
+|---|---|
+| Predictive Entropy | Measures the overall uncertainty in the predicted class probability distribution. |
+| Normalized Entropy | Represents predictive entropy normalized by the maximum possible entropy. |
+| Maximum Probability | Measures the confidence associated with the most probable class. |
+| Prediction Margin | Measures the difference between the highest and second-highest class probabilities. |
+| Variation Ratio | Measures the degree of disagreement with the most frequently predicted class. |
+| Gini Uncertainty | Measures uncertainty based on the concentration of class probabilities. |
 
-### 2. Prediction Confidence
+### 2. Classification Performance Metrics
 
-| Metric | Description |
-|:---|:---|
-| Maximum Probability | Highest predicted class probability. |
-| Prediction Margin | Difference between the highest and second-highest class probabilities. |
+When ground-truth labels are provided, UQBench supports:
 
-### 3. Probabilistic Scoring
+- Accuracy
+- Multiclass Brier Score
+- Negative Log-Likelihood (NLL)
 
-*These metrics require ground-truth labels.*
+### 3. Calibration Evaluation
 
-| Metric | Description |
-|:---|:---|
-| Multiclass Brier Score | Measures squared error between predicted probabilities and one-hot ground-truth labels. |
-| Negative Log-Likelihood (NLL) | Measures the negative logarithm of the probability assigned to the true class. |
+UQBench provides calibration-related evaluation methods:
 
-### 4. Probability Calibration
+- Expected Calibration Error (ECE)
+- Maximum Calibration Error (MCE)
+- Calibration Table
+- Reliability Diagram
 
-*These metrics require ground-truth labels.*
+These methods help investigate whether a classifier's predicted confidence corresponds to its actual predictive performance.
 
-| Metric | Description |
-|:---|:---|
-| Expected Calibration Error (ECE) | Measures the weighted average calibration gap across confidence bins. |
-| Maximum Calibration Error (MCE) | Measures the largest calibration gap among non-empty confidence bins. |
+## Installation
 
-**Calibration implementation:** The current release uses top-label calibration with equal-width confidence bins.
-
----
-
-## ◈ Diagnostic Visualizations
-
-UQBench provides three diagnostic visualizations to support the interpretation of classification uncertainty and reliability.
-
-### Reliability Diagram
-
-Evaluates the agreement between predicted confidence and observed classification accuracy. The diagonal represents perfect calibration.
-
-```python
-report.plot_reliability_diagram()
-```
-
-### Prediction Confidence Distribution
-
-Visualizes the distribution of maximum predicted class probabilities across samples.
-
-```python
-report.plot_confidence_distribution()
-```
-
-### Uncertainty Distribution
-
-Provides a comparative view of predictive entropy, normalized entropy, variation ratio, and Gini uncertainty.
-
-```python
-report.plot_uncertainty_distribution()
-```
-
----
-
-## ⚙ Installation
-
-### Install directly from GitHub
-
-```bash
-pip install git+https://github.com/chandrabhuma/UQBench.git
-```
-
-### Alternatively, clone the repository
+Clone the repository:
 
 ```bash
 git clone https://github.com/chandrabhuma/UQBench.git
-cd UQBench
-pip install .
 ```
 
-### Editable installation for development
+Navigate to the project directory:
+
+```bash
+cd UQBench
+```
+
+Install the package in editable mode:
 
 ```bash
 pip install -e .
 ```
 
-### Install development dependencies
+## Quick Start
 
-```bash
-pip install -e ".[dev]"
-```
-
----
-
-## ⇨ Quick Start
-
-### 1. Import the toolbox
+The following example illustrates the basic workflow using predicted class probabilities.
 
 ```python
 import numpy as np
 from uqbench import classification_report
-```
 
-### 2. Prepare class-probability predictions
-
-UQBench accepts a two-dimensional probability matrix in which rows represent samples and columns represent classes.
-
-```python
-probabilities = np.array([
-    [0.90, 0.05, 0.05],
-    [0.10, 0.80, 0.10],
-    [0.20, 0.30, 0.50],
-    [0.70, 0.20, 0.10]
+# Example predicted probabilities
+y_prob = np.array([
+    [0.85, 0.10, 0.05],
+    [0.20, 0.70, 0.10],
+    [0.10, 0.15, 0.75],
+    [0.60, 0.30, 0.10],
+    [0.15, 0.80, 0.05]
 ])
 
-y_true = np.array([0, 1, 2, 1])
+# Ground-truth labels
+y_true = np.array([0, 1, 2, 0, 1])
 
-class_names = [
-    "Class A",
-    "Class B",
-    "Class C"
-]
-```
-
-### 3. Generate the classification report
-
-```python
+# Generate classification uncertainty report
 report = classification_report(
-    probabilities=probabilities,
-    y_true=y_true,
-    class_names=class_names
+    y_prob,
+    y_true
 )
 
-report.summary()
+# Display the report
+print(report)
 ```
 
-The report provides predictive uncertainty, confidence, probabilistic scoring, and calibration metrics.
+The example demonstrates how to provide class probabilities and corresponding ground-truth labels to generate an uncertainty evaluation report.
 
-### 4. Retrieve sample-level results
+## Exporting Results
 
-```python
-sample_results = report.sample_results()
-
-print(sample_results)
-```
-
-Returns sample-level predictions and their corresponding uncertainty and confidence measurements.
-
-### 5. Retrieve calibration results
+UQBench supports exporting evaluation results into multiple formats for further analysis and reporting.
 
 ```python
-calibration_results = report.calibration_results()
-
-print(calibration_results)
-```
-
-Returns the confidence-bin statistics used for calibration analysis.
-
----
-
-## ◈ Evaluation Without Ground-Truth Labels
-
-UQBench can evaluate predictive uncertainty and confidence using only a class-probability matrix.
-
-This is useful when model predictions are available but reference labels are not.
-
-```python
-report = classification_report(
-    probabilities=probabilities
+report.export_results(
+    output_dir="UQBench_Results",
+    formats=("csv", "png", "pdf")
 )
-
-report.summary()
-
-report.plot_confidence_distribution()
-report.plot_uncertainty_distribution()
 ```
 
-The following metrics require ground-truth labels and are therefore unavailable in the unlabelled setting:
+The exported results include:
 
-- Accuracy
-- Multiclass Brier Score
-- Negative Log-Likelihood
-- Expected Calibration Error
-- Maximum Calibration Error
+| Output File | Description |
+|---|---|
+| `sample_results.csv` | Sample-level prediction results. |
+| `uncertainty_metrics.csv` | Sample-level uncertainty metric values. |
+| `summary_metrics.csv` | Summary of evaluation metrics. |
+| `calibration_results.csv` | Calibration-related results when ground-truth labels are available. |
+| Confidence Distribution | Visualization of prediction confidence. |
+| Uncertainty Distribution | Visualization of predictive uncertainty. |
+| Reliability Diagram | Calibration visualization when ground-truth labels are available. |
 
-The reliability diagram also requires ground-truth labels.
+## Applications
 
----
+UQBench can be useful in a range of machine learning research applications, including:
 
-## ◈ Input Requirements
+- Medical image classification
+- Remote sensing and satellite image analysis
+- Industrial inspection and defect classification
+- Scientific image classification
+- Deep learning model evaluation
+- Trustworthy and reliable artificial intelligence
 
-### Probability matrix
+## Roadmap
 
-The input probability matrix must satisfy:
+UQBench is under active development. Planned extensions include:
 
-- A two-dimensional array of shape `(n_samples, n_classes)`.
-- Each row represents one sample.
-- Each column represents one class.
-- All probability values must be finite and lie between 0 and 1.
-- Each row must sum to 1.
+| Version | Planned Features |
+|---|---|
+| v0.3.0 | Additional calibration measures and selective prediction evaluation |
+| v0.4.0 | Ensemble-based and repeated-prediction uncertainty estimation |
+| v0.5.0 | Conformal prediction evaluation |
+| Future releases | Regression uncertainty and distribution-shift evaluation |
 
-### Ground-truth labels
+These are planned extensions and are not part of the current v0.2.0 release.
 
-When supplied:
+## Testing and Validation
 
-- Labels must be a one-dimensional array.
-- Labels must contain integer class indices.
-- The indices must correspond to the columns of the probability matrix.
-- The number of labels must match the number of samples.
+The current implementation has been validated using automated unit tests.
 
----
+- **48 automated tests passed**
+- Package build verified for source distribution and wheel.
+- Distribution metadata checked using `twine check`.
 
-## ◈ Running the Example
-
-A complete runnable example is available in:
-
-```text
-examples/basic_classification.py
-```
-
-Execute it from the repository root:
-
-```bash
-python examples/basic_classification.py
-```
-
-The example demonstrates:
-
-- Classification report generation.
-- Sample-level uncertainty analysis.
-- Probability calibration analysis.
-- Reliability diagram generation.
-- Confidence and uncertainty visualizations.
-
----
-
-## ◈ Automated Testing
-
-UQBench uses `pytest` for automated testing.
-
-Execute the complete test suite:
-
-```bash
-pytest -v tests/
-```
-
-**Current testing status:** 44 automated tests passed during development of version 0.1.0.
-
----
-
-## ◈ Project Architecture
+## Repository Structure
 
 ```text
 UQBench/
 │
 ├── uqbench/
 │   ├── __init__.py
-│   ├── classification.py
-│   ├── validation.py
-│   │
-│   ├── metrics/
-│   │   ├── __init__.py
-│   │   ├── entropy.py
-│   │   ├── confidence.py
-│   │   ├── scoring.py
-│   │   └── calibration.py
-│   │
-│   └── plots/
-│       ├── __init__.py
-│       └── classification_plots.py
+│   └── classification.py
 │
 ├── tests/
-│   ├── test_calibration.py
-│   ├── test_classification.py
-│   ├── test_confidence.py
-│   ├── test_entropy.py
-│   ├── test_plots.py
-│   └── test_scoring.py
+│   └── test_export.py
 │
-├── examples/
-│   └── basic_classification.py
+├── docs/
+│   └── images/
+│       └── uqbench-banner.png
 │
 ├── README.md
-├── LICENSE
-├── .gitignore
-└── pyproject.toml
+├── pyproject.toml
+└── LICENSE
 ```
 
----
+## Contributing
 
-## ◈ Development Roadmap
+Contributions, suggestions, and feedback are welcome.
 
-The following capabilities are planned for future releases:
+Researchers and developers interested in uncertainty quantification, model calibration, and trustworthy machine learning are encouraged to contribute to the project.
 
-| Area | Planned Development |
-|:---|:---|
-| Uncertainty Estimation | Additional predictive uncertainty estimation methods. |
-| Calibration | Advanced calibration methods and reliability analysis. |
-| Conformal Prediction | Prediction sets and coverage-based uncertainty evaluation. |
-| Ensemble Methods | Ensemble-based uncertainty estimation and disagreement analysis. |
-| Regression | Regression uncertainty quantification. |
-| Visualization | Additional diagnostic plots and comparative analysis. |
-| Applications | Real-world machine learning evaluation examples. |
+You can contribute by:
+- Suggesting additional uncertainty metrics.
+- Reporting bugs or issues.
+- Improving documentation.
+- Contributing new evaluation methods.
+- Sharing research applications using UQBench.
 
----
+Please use the GitHub Issues section to report problems or suggest improvements.
 
-## ◈ Contributing
+## Citation
 
-Contributions, suggestions, bug reports, and feature requests are welcome.
-
-Researchers and developers working on uncertainty quantification, probabilistic machine learning, and reliable artificial intelligence are encouraged to contribute.
-
----
-
-## ◈ License
-
-UQBench is distributed under the **MIT License**.
-
-See the [`LICENSE`](LICENSE) file for details.
-
----
-
-## ◈ Repository
-
-<p align="center">
-  <a href="https://github.com/chandrabhuma/UQBench">
-    <img src="https://img.shields.io/badge/GitHub-Explore%20UQBench-181717?style=for-the-badge&logo=github" alt="Explore UQBench on GitHub">
-  </a>
-</p>
-
-**GitHub:** https://github.com/chandrabhuma/UQBench
-
-<p align="center">
-  <strong>UQBench — Towards More Reliable and Trustworthy Machine Learning.</strong>
-</p>
-
----
-
-## ◈ Exporting Results
-
-UQBench provides an `export_results()` method to export classification
-analysis results into CSV files and diagnostic plots in PNG or PDF format.
-
-### Basic Usage
-
-```python
-exported_files = report.export_results(
-    output_dir="UQBench_Results",
-    formats=["csv", "png", "pdf"]
-)
-```
-
-### Supported Export Formats
-
-| Format | Exported Content |
-|:---|:---|
-| CSV | Sample-level results, uncertainty metrics, summary metrics, and calibration results when labels are available. |
-| PNG | Confidence distribution, uncertainty distribution, and reliability diagram when labels are available. |
-| PDF | Diagnostic plots in PDF format. |
-
-### Output Structure
+If you use UQBench in your research, please cite the repository:
 
 ```text
-UQBench_Results/
-    CSV/
-        sample_results.csv
-        uncertainty_metrics.csv
-        summary_metrics.csv
-        calibration_results.csv
-    Plots/
-        confidence_distribution.png
-        uncertainty_distribution.png
-        reliability_diagram.png
+Bhuma, C. UQBench: A Python Toolbox for Uncertainty
+Quantification in Machine Learning.
+GitHub repository:
+https://github.com/chandrabhuma/UQBench
 ```
 
-Calibration results and reliability diagrams are generated only when
-ground-truth labels are provided.
+A formal citation file and DOI will be added in a future release.
 
-You can also select individual formats:
+## License
 
-```python
-report.export_results(output_dir="My_Results", formats=["csv"])
-```
+UQBench is released under the **MIT License**. See the [LICENSE](LICENSE) file for details.
 
-The method returns a dictionary containing the paths of the exported files.
+## Acknowledgements
+
+UQBench is developed to support the machine learning research community by providing accessible tools for uncertainty quantification and evaluation.
+
+---
+
+<p align="center">
+  <strong>UQBench — Making Machine Learning Uncertainty Measurable.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/chandrabhuma/UQBench">GitHub Repository</a>
+</p>
