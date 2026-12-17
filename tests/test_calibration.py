@@ -101,3 +101,285 @@ def test_calibration_metrics_are_bounded():
 
     assert 0 <= result["ECE"] <= 1
     assert 0 <= result["MCE"] <= 1
+
+
+# ============================================================
+# Adaptive ECE Tests — UQBench v0.3.0
+# ============================================================
+
+from uqbench.metrics.calibration import adaptive_calibration_error
+
+
+def test_adaptive_ece_returns_expected_structure():
+    P = np.array([
+        [0.9, 0.1],
+        [0.8, 0.2],
+        [0.2, 0.8],
+        [0.1, 0.9]
+    ])
+    y = np.array([0, 0, 1, 1])
+
+    result = adaptive_calibration_error(P, y, n_bins=2)
+
+    assert "Adaptive_ECE" in result
+    assert "bin_results" in result
+
+
+def test_adaptive_ece_perfect_confidence_accuracy_gap():
+    P = np.array([
+        [0.8, 0.2],
+        [0.8, 0.2],
+        [0.2, 0.8],
+        [0.2, 0.8]
+    ])
+    y = np.array([0, 0, 1, 1])
+
+    result = adaptive_calibration_error(P, y, n_bins=2)
+
+    assert np.isclose(result["Adaptive_ECE"], 0.2)
+
+
+def test_adaptive_ece_bin_counts():
+    rng = np.random.default_rng(42)
+    P = rng.dirichlet(np.ones(3), size=101)
+    y = rng.integers(0, 3, size=101)
+
+    result = adaptive_calibration_error(P, y, n_bins=10)
+
+    counts = [b["count"] for b in result["bin_results"]]
+
+    assert sum(counts) == 101
+    assert max(counts) - min(counts) <= 1
+
+
+def test_adaptive_ece_is_bounded():
+    rng = np.random.default_rng(123)
+    P = rng.dirichlet(np.ones(4), size=200)
+    y = rng.integers(0, 4, size=200)
+
+    result = adaptive_calibration_error(P, y)
+
+    assert 0 <= result["Adaptive_ECE"] <= 1
+
+
+def test_adaptive_ece_single_sample():
+    P = np.array([[0.9, 0.1]])
+    y = np.array([0])
+
+    result = adaptive_calibration_error(P, y, n_bins=10)
+
+    assert len(result["bin_results"]) == 1
+    assert np.isclose(result["Adaptive_ECE"], 0.1)
+
+
+def test_adaptive_ece_invalid_bins():
+    P = np.array([[0.8, 0.2]])
+    y = np.array([0])
+
+    with pytest.raises(ValueError):
+        adaptive_calibration_error(P, y, n_bins=0)
+
+
+def test_adaptive_ece_invalid_label_length():
+    P = np.array([[0.8, 0.2], [0.3, 0.7]])
+    y = np.array([0])
+
+    with pytest.raises(ValueError):
+        adaptive_calibration_error(P, y)
+
+
+def test_adaptive_ece_more_bins_than_samples():
+    P = np.array([
+        [0.9, 0.1],
+        [0.2, 0.8],
+        [0.7, 0.3]
+    ])
+    y = np.array([0, 1, 0])
+
+    result = adaptive_calibration_error(P, y, n_bins=20)
+
+    assert len(result["bin_results"]) == 3
+    assert sum(b["count"] for b in result["bin_results"]) == 3
+# ============================================================
+# Classwise ECE Tests — UQBench v0.3.0
+# ============================================================
+
+from uqbench.metrics.calibration import classwise_calibration_error
+
+
+def test_classwise_ece_returns_expected_structure():
+    P = np.array([
+        [0.8, 0.2],
+        [0.6, 0.4],
+        [0.3, 0.7],
+        [0.1, 0.9]
+    ])
+
+    y = np.array([0, 1, 1, 1])
+
+    result = classwise_calibration_error(P, y, n_bins=2)
+
+    assert "Classwise_ECE" in result
+    assert "class_ece_values" in result
+    assert "class_results" in result
+
+
+def test_classwise_ece_per_class_values():
+    P = np.array([
+        [0.8, 0.2],
+        [0.6, 0.4],
+        [0.3, 0.7],
+        [0.1, 0.9]
+    ])
+
+    y = np.array([0, 1, 1, 1])
+
+    result = classwise_calibration_error(P, y, n_bins=2)
+
+    assert np.isclose(result["class_ece_values"][0], 0.2)
+    assert np.isclose(result["class_ece_values"][1], 0.2)
+
+
+def test_classwise_ece_macro_average():
+    P = np.array([
+        [0.8, 0.2],
+        [0.6, 0.4],
+        [0.3, 0.7],
+        [0.1, 0.9]
+    ])
+
+    y = np.array([0, 1, 1, 1])
+
+    result = classwise_calibration_error(P, y, n_bins=2)
+
+    expected = np.mean(result["class_ece_values"])
+
+    assert np.isclose(result["Classwise_ECE"], expected)
+
+
+def test_classwise_ece_is_bounded():
+    rng = np.random.default_rng(42)
+
+    P = rng.dirichlet(np.ones(4), size=200)
+    y = rng.integers(0, 4, size=200)
+
+    result = classwise_calibration_error(P, y)
+
+    assert 0 <= result["Classwise_ECE"] <= 1
+
+
+def test_classwise_ece_bin_counts():
+    rng = np.random.default_rng(42)
+
+    P = rng.dirichlet(np.ones(3), size=100)
+    y = rng.integers(0, 3, size=100)
+
+    result = classwise_calibration_error(P, y, n_bins=10)
+
+    for class_result in result["class_results"]:
+        total_count = sum(
+            b["count"]
+            for b in class_result["bin_results"]
+        )
+
+        assert total_count == 100
+
+
+def test_classwise_ece_invalid_bins():
+    P = np.array([[0.8, 0.2]])
+    y = np.array([0])
+
+    with pytest.raises(ValueError):
+        classwise_calibration_error(P, y, n_bins=0)
+
+
+def test_classwise_ece_invalid_label_length():
+    P = np.array([
+        [0.8, 0.2],
+        [0.3, 0.7]
+    ])
+
+    y = np.array([0])
+
+    with pytest.raises(ValueError):
+        classwise_calibration_error(P, y)
+
+# RMSCE Tests — UQBench v0.3.0
+
+from uqbench.metrics.calibration import rms_calibration_error
+
+
+def test_rmsce_returns_expected_structure():
+    P = np.array([
+        [0.8, 0.2],
+        [0.6, 0.4],
+        [0.3, 0.7],
+        [0.1, 0.9]
+    ])
+    y = np.array([0, 1, 1, 1])
+
+    result = rms_calibration_error(P, y, n_bins=2)
+
+    assert "RMSCE" in result
+    assert "bin_results" in result
+
+
+def test_rmsce_is_nonnegative():
+    rng = np.random.default_rng(42)
+    P = rng.dirichlet(np.ones(4), size=200)
+    y = rng.integers(0, 4, size=200)
+
+    result = rms_calibration_error(P, y)
+
+    assert result["RMSCE"] >= 0
+
+
+def test_rmsce_is_bounded():
+    rng = np.random.default_rng(42)
+    P = rng.dirichlet(np.ones(4), size=200)
+    y = rng.integers(0, 4, size=200)
+
+    result = rms_calibration_error(P, y)
+
+    assert 0 <= result["RMSCE"] <= 1
+
+
+def test_rmsce_matches_manual_calculation():
+    P = np.array([
+        [0.8, 0.2],
+        [0.6, 0.4],
+        [0.3, 0.7],
+        [0.1, 0.9]
+    ])
+    y = np.array([0, 1, 1, 1])
+
+    result = rms_calibration_error(P, y, n_bins=2)
+
+    bins = result["bin_results"]
+    N = len(y)
+
+    expected = np.sqrt(sum(
+        (b["count"] / N) * b["calibration_gap"]**2
+        for b in bins
+    ))
+
+    assert np.isclose(result["RMSCE"], expected)
+
+
+def test_rmsce_invalid_bins():
+    P = np.array([[0.8, 0.2]])
+    y = np.array([0])
+
+    with pytest.raises(ValueError):
+        rms_calibration_error(P, y, n_bins=0)
+
+
+def test_rmsce_invalid_label_length():
+    P = np.array([
+        [0.8, 0.2],
+        [0.3, 0.7]
+    ])
+    y = np.array([0])
+
+    with pytest.raises(ValueError):
+        rms_calibration_error(P, y)

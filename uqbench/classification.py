@@ -23,7 +23,12 @@ from uqbench.metrics.scoring import (
     _validate_labels
 )
 
-from uqbench.metrics.calibration import calibration_errors
+from uqbench.metrics.calibration import (
+    calibration_errors,
+    adaptive_calibration_error,
+    classwise_calibration_error,
+    rms_calibration_error
+)
 
 
 class ClassificationReport:
@@ -74,6 +79,8 @@ class ClassificationReport:
         self.performance_metrics = None
         self.calibration_metrics = None
         self.calibration_table = None
+        self.adaptive_calibration_table = None
+        self.classwise_calibration_table = None
 
         if y_true is not None:
 
@@ -113,14 +120,48 @@ class ClassificationReport:
                 n_bins=n_bins
             )
 
+            adaptive_calibration = adaptive_calibration_error(
+                self.probabilities,
+                self.y_true,
+                n_bins=n_bins
+            )
+
+            classwise_calibration = classwise_calibration_error(
+                self.probabilities,
+                self.y_true,
+                n_bins=n_bins
+            )
+            rms_calibration = rms_calibration_error(
+                self.probabilities,
+                self.y_true,
+                n_bins=n_bins
+            )
             self.calibration_metrics = pd.Series({
                 "Expected Calibration Error": calibration["ECE"],
-                "Maximum Calibration Error": calibration["MCE"]
+                "Maximum Calibration Error": calibration["MCE"],
+                "Adaptive Expected Calibration Error":
+                    adaptive_calibration["Adaptive_ECE"],
+                "Classwise Expected Calibration Error":
+                    classwise_calibration["Classwise_ECE"],
+                "Root Mean Squared Calibration Error":
+                    rms_calibration["RMSCE"]
             }, name="Value")
 
             self.calibration_table = pd.DataFrame(
                 calibration["bin_results"]
             )
+
+            self.adaptive_calibration_table = pd.DataFrame(
+                adaptive_calibration["bin_results"]
+            )
+
+            self.classwise_calibration_table = pd.DataFrame([
+                {
+                    "class": item["class"],
+                    "Classwise_ECE": item["Classwise_ECE"]
+                }
+                for item in classwise_calibration["class_results"]
+            ])
 
     def summary(self):
 
@@ -152,6 +193,41 @@ class ClassificationReport:
             raise ValueError("Provide y_true to calculate calibration metrics.")
 
         return self.calibration_table.copy()
+
+    def classwise_calibration_results(self):
+        """Return per-class calibration error results."""
+        if self.classwise_calibration_table is None:
+            raise ValueError(
+                "Provide y_true to calculate classwise calibration metrics."
+            )
+
+        return self.classwise_calibration_table.copy()
+    def plot_classwise_calibration(self, **kwargs):
+        """
+        Plot classwise Expected Calibration Error.
+        """
+
+        if self.classwise_calibration_table is None:
+            raise ValueError(
+                "Provide y_true to generate a classwise calibration plot."
+            )
+
+        from uqbench.plots import plot_classwise_ece
+
+        return plot_classwise_ece(
+            self.classwise_calibration_table,
+            class_names=self.class_names,
+            **kwargs
+        )
+
+    def adaptive_calibration_results(self):
+        """Return the adaptive calibration bin results."""
+        if self.adaptive_calibration_table is None:
+            raise ValueError(
+                "Provide y_true to calculate adaptive calibration metrics."
+            )
+
+        return self.adaptive_calibration_table.copy()
 
     def export_results(self, output_dir="UQBench_Results",
                        formats=("csv", "png", "pdf")):
@@ -250,7 +326,35 @@ class ClassificationReport:
                 exported_files["calibration_results"] = str(
                     calibration_path
                 )
+            # Adaptive calibration bin results
+            if self.adaptive_calibration_table is not None:
+                adaptive_calibration_path = (
+                    csv_dir / "adaptive_calibration_results.csv"
+                )
 
+                self.adaptive_calibration_results().to_csv(
+                    adaptive_calibration_path,
+                    index=False
+                )
+
+                exported_files["adaptive_calibration_results"] = str(
+                    adaptive_calibration_path
+                )
+
+            # Classwise calibration results
+            if self.classwise_calibration_table is not None:
+                classwise_path = (
+                    csv_dir / "classwise_calibration_results.csv"
+                )
+
+                self.classwise_calibration_results().to_csv(
+                    classwise_path,
+                    index=False
+                )
+
+                exported_files["classwise_calibration_results"] = str(
+                    classwise_path
+                )
         # --------------------------------------------------
         # 2. Export plots
         # --------------------------------------------------
@@ -267,12 +371,22 @@ class ClassificationReport:
                     self.plot_uncertainty_distribution
             }
 
-            # Reliability diagram requires ground-truth labels
+            # Reliability diagrams require ground-truth labels
             if self.calibration_table is not None:
                 plot_functions["reliability_diagram"] = (
                     self.plot_reliability_diagram
                 )
 
+            # Adaptive reliability diagram
+            if self.adaptive_calibration_table is not None:
+                plot_functions["adaptive_reliability_diagram"] = (
+                    self.plot_adaptive_reliability_diagram
+                )
+            # Classwise ECE plot
+            if self.classwise_calibration_table is not None:
+                plot_functions["classwise_ece"] = (
+                    self.plot_classwise_calibration
+                )
             for plot_name, plot_function in plot_functions.items():
 
                 first_format = plot_formats[0]
@@ -323,7 +437,23 @@ class ClassificationReport:
             self.calibration_table,
             **kwargs
         )
+    def plot_adaptive_reliability_diagram(self, **kwargs):
+        """
+        Plot the adaptive calibration reliability diagram.
+        """
 
+        if self.adaptive_calibration_table is None:
+            raise ValueError(
+                "Provide y_true to generate an adaptive reliability diagram."
+            )
+
+        from uqbench.plots import plot_reliability_diagram
+
+        return plot_reliability_diagram(
+            self.adaptive_calibration_table,
+            title="Adaptive Reliability Diagram",
+            **kwargs
+        )
     def plot_confidence_distribution(self, **kwargs):
 
         from uqbench.plots import plot_confidence_distribution

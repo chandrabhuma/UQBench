@@ -41,7 +41,15 @@ def test_export_all_formats(tmp_path, test_data, monkeypatch):
         formats=["csv", "png", "pdf"]
     )
 
-    assert len(exported) == 10
+    assert len(exported) == 16
+
+# Verify newly added v0.3.0 calibration exports
+    assert "adaptive_calibration_results" in exported
+    assert "classwise_calibration_results" in exported
+    assert "adaptive_reliability_diagram_png" in exported
+    assert "adaptive_reliability_diagram_pdf" in exported
+    assert "classwise_ece_png" in exported
+    assert "classwise_ece_pdf" in exported
 
     for file_path in exported.values():
         assert tmp_path.joinpath(

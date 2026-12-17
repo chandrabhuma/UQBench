@@ -331,3 +331,93 @@ def plot_uncertainty_distribution(
     plt.show()
 
     return fig, axes, uncertainty
+
+
+def plot_classwise_ece(
+    classwise_table,
+    title="Classwise Expected Calibration Error",
+    figsize=(8, 5),
+    save_path=None,
+    class_names=None
+):
+    """
+    Plot Expected Calibration Error for individual classes.
+    """
+
+    required_columns = ["class", "Classwise_ECE"]
+
+    for column in required_columns:
+        if column not in classwise_table.columns:
+            raise ValueError(
+                f"Classwise table must contain '{column}'."
+            )
+
+    if classwise_table.empty:
+        raise ValueError("Classwise calibration table is empty.")
+
+    ece_values = classwise_table["Classwise_ECE"].to_numpy(
+        dtype=float
+    )
+
+    if not np.all(np.isfinite(ece_values)):
+        raise ValueError("ECE values must be finite.")
+
+    if np.any((ece_values < 0) | (ece_values > 1)):
+        raise ValueError("ECE values must be between 0 and 1.")
+
+    if class_names is not None:
+        if len(class_names) != len(classwise_table):
+            raise ValueError(
+                "class_names length must match the number of classes."
+            )
+        labels = list(class_names)
+    else:
+        labels = [
+            f"Class {c}"
+            for c in classwise_table["class"]
+        ]
+
+    fig, ax = plt.subplots(figsize=figsize)
+
+    bars = ax.bar(
+        labels,
+        ece_values,
+        edgecolor="black",
+        alpha=0.8
+    )
+
+    # Display ECE values above each bar
+    for bar, value in zip(bars, ece_values):
+        ax.annotate(
+            f"{value:.4f}",
+            (bar.get_x() + bar.get_width() / 2, bar.get_height()),
+            xytext=(0, 5),
+            textcoords="offset points",
+            ha="center",
+            fontsize=10
+        )
+
+    ax.set_xlabel("Class", fontsize=12)
+    ax.set_ylabel("Expected Calibration Error", fontsize=12)
+
+    ax.set_title(
+        title,
+        fontsize=14,
+        fontweight="bold"
+    )
+
+    ax.set_ylim(0, max(0.1, np.max(ece_values) * 1.2))
+    ax.grid(axis="y", alpha=0.25)
+
+    plt.tight_layout()
+
+    if save_path is not None:
+        plt.savefig(
+            save_path,
+            dpi=300,
+            bbox_inches="tight"
+        )
+
+    plt.show()
+
+    return fig, ax
