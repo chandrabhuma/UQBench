@@ -3,7 +3,9 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from pathlib import Path
-
+from uqbench.plots.classification_plots import (
+    plot_risk_coverage_curve
+)
 from uqbench.metrics.entropy import (
     predictive_entropy,
     normalized_entropy,
@@ -23,8 +25,17 @@ from uqbench.metrics.scoring import (
     _validate_labels
 )
 
-from uqbench.metrics.calibration import calibration_errors
-
+from uqbench.metrics.calibration import (
+    calibration_errors,
+    adaptive_calibration_error,
+    classwise_calibration_error,
+    rms_calibration_error
+)
+from uqbench.metrics.selective import (
+    selective_prediction_metrics,
+    risk_coverage_curve,
+    area_under_risk_coverage_curve
+)
 
 class ClassificationReport:
 
@@ -74,7 +85,13 @@ class ClassificationReport:
         self.performance_metrics = None
         self.calibration_metrics = None
         self.calibration_table = None
-
+        self.adaptive_calibration_table = None
+        self.classwise_calibration_table = None
+        # Selective prediction results
+        self.selective_metrics = None
+        self.accepted_mask = None
+        self.risk_coverage_table = None
+        self.aurc = None
         if y_true is not None:
 
             self.y_true = _validate_labels(
@@ -113,14 +130,48 @@ class ClassificationReport:
                 n_bins=n_bins
             )
 
+            adaptive_calibration = adaptive_calibration_error(
+                self.probabilities,
+                self.y_true,
+                n_bins=n_bins
+            )
+
+            classwise_calibration = classwise_calibration_error(
+                self.probabilities,
+                self.y_true,
+                n_bins=n_bins
+            )
+            rms_calibration = rms_calibration_error(
+                self.probabilities,
+                self.y_true,
+                n_bins=n_bins
+            )
             self.calibration_metrics = pd.Series({
                 "Expected Calibration Error": calibration["ECE"],
-                "Maximum Calibration Error": calibration["MCE"]
+                "Maximum Calibration Error": calibration["MCE"],
+                "Adaptive Expected Calibration Error":
+                    adaptive_calibration["Adaptive_ECE"],
+                "Classwise Expected Calibration Error":
+                    classwise_calibration["Classwise_ECE"],
+                "Root Mean Squared Calibration Error":
+                    rms_calibration["RMSCE"]
             }, name="Value")
 
             self.calibration_table = pd.DataFrame(
                 calibration["bin_results"]
             )
+
+            self.adaptive_calibration_table = pd.DataFrame(
+                adaptive_calibration["bin_results"]
+            )
+
+            self.classwise_calibration_table = pd.DataFrame([
+                {
+                    "class": item["class"],
+                    "Classwise_ECE": item["Classwise_ECE"]
+                }
+                for item in classwise_calibration["class_results"]
+            ])
 
     def summary(self):
 
@@ -147,11 +198,145 @@ class ClassificationReport:
     def sample_results(self):
         return self.per_sample.copy()
 
+    def selective_prediction_results(self, threshold=0.5):
+        """
+        Calculate confidence-based selective prediction metrics.
+
+        Samples are accepted when their maximum predicted probability
+        is greater than or equal to the specified threshold.
+
+        Parameters
+        ----------
+        threshold : float, default=0.5
+            Minimum confidence required to accept a prediction.
+
+        Returns
+        -------
+        pandas.Series
+            Coverage, selective risk, accepted count, rejected count,
+            and confidence threshold.
+        """
+        if self.y_true is None:
+            raise ValueError(
+                "Ground-truth labels are required for selective prediction."
+            )
+
+        results = selective_prediction_metrics(
+            self.probabilities,
+            self.y_true,
+            threshold=threshold
+        )
+
+        self.accepted_mask = results["accepted_mask"]
+
+        self.selective_metrics = pd.Series({
+            "Threshold": results["threshold"],
+            "Coverage": results["coverage"],
+            "Selective Risk": results["selective_risk"],
+            "Accepted Samples": results["accepted_count"],
+            "Rejected Samples": results["rejected_count"]
+        }, name="Value")
+
+        return self.selective_metrics.copy()
+    def risk_coverage_results(self):
+        """
+        Calculate the risk-coverage curve and AURC.
+
+        Returns
+        -------
+        pandas.DataFrame
+            Coverage, selective risk, and confidence threshold
+            at each point of the risk-coverage curve.
+
+        Notes
+        -----
+        The AURC value is available through self.aurc.
+        """
+        if self.y_true is None:
+            raise ValueError(
+                "Ground-truth labels are required for risk-coverage analysis."
+            )
+
+        curve = risk_coverage_curve(
+            self.probabilities,
+            self.y_true
+        )
+
+        self.aurc = area_under_risk_coverage_curve(
+            self.probabilities,
+            self.y_true
+        )
+
+        thresholds = np.concatenate(([np.nan], curve["thresholds"]))
+
+        self.risk_coverage_table = pd.DataFrame({
+            "Coverage": curve["coverage"],
+            "Risk": curve["risk"],
+            "Threshold": thresholds
+        })
+
+        return self.risk_coverage_table.copy()
+    def plot_risk_coverage_curve(self, save_path=None, figsize=(8, 6)):
+        """
+        Plot the risk-coverage curve.
+
+        If risk-coverage results have not been calculated,
+        they are calculated automatically.
+        """
+        if self.y_true is None:
+            raise ValueError(
+                "Ground-truth labels are required for risk-coverage plotting."
+            )
+
+        if self.risk_coverage_table is None:
+            self.risk_coverage_results()
+
+        return plot_risk_coverage_curve(
+            risk_coverage_table=self.risk_coverage_table,
+            aurc=self.aurc,
+            save_path=save_path,
+            figsize=figsize
+        )
     def calibration_results(self):
         if self.calibration_table is None:
             raise ValueError("Provide y_true to calculate calibration metrics.")
 
         return self.calibration_table.copy()
+
+    def classwise_calibration_results(self):
+        """Return per-class calibration error results."""
+        if self.classwise_calibration_table is None:
+            raise ValueError(
+                "Provide y_true to calculate classwise calibration metrics."
+            )
+
+        return self.classwise_calibration_table.copy()
+    def plot_classwise_calibration(self, **kwargs):
+        """
+        Plot classwise Expected Calibration Error.
+        """
+
+        if self.classwise_calibration_table is None:
+            raise ValueError(
+                "Provide y_true to generate a classwise calibration plot."
+            )
+
+        from uqbench.plots import plot_classwise_ece
+
+        return plot_classwise_ece(
+            self.classwise_calibration_table,
+            class_names=self.class_names,
+            **kwargs
+        )
+
+    def adaptive_calibration_results(self):
+        """Return the adaptive calibration bin results."""
+        if self.adaptive_calibration_table is None:
+            raise ValueError(
+                "Provide y_true to calculate adaptive calibration metrics."
+            )
+
+        return self.adaptive_calibration_table.copy()
 
     def export_results(self, output_dir="UQBench_Results",
                        formats=("csv", "png", "pdf")):
@@ -250,7 +435,52 @@ class ClassificationReport:
                 exported_files["calibration_results"] = str(
                     calibration_path
                 )
+            # Adaptive calibration bin results
+            if self.adaptive_calibration_table is not None:
+                adaptive_calibration_path = (
+                    csv_dir / "adaptive_calibration_results.csv"
+                )
 
+                self.adaptive_calibration_results().to_csv(
+                    adaptive_calibration_path,
+                    index=False
+                )
+
+                exported_files["adaptive_calibration_results"] = str(
+                    adaptive_calibration_path
+                )
+
+            # Classwise calibration results
+            if self.classwise_calibration_table is not None:
+                classwise_path = (
+                    csv_dir / "classwise_calibration_results.csv"
+                )
+
+                self.classwise_calibration_results().to_csv(
+                    classwise_path,
+                    index=False
+                )
+
+                exported_files["classwise_calibration_results"] = str(
+                    classwise_path
+                )
+            # Risk-coverage results
+            if self.y_true is not None:
+                risk_coverage_path = (
+                    csv_dir / "risk_coverage_results.csv"
+                )
+
+                risk_coverage = self.risk_coverage_results().copy()
+                risk_coverage["AURC"] = self.aurc
+
+                risk_coverage.to_csv(
+                    risk_coverage_path,
+                    index=False
+                )
+
+                exported_files["risk_coverage_results"] = str(
+                    risk_coverage_path
+                )
         # --------------------------------------------------
         # 2. Export plots
         # --------------------------------------------------
@@ -267,12 +497,27 @@ class ClassificationReport:
                     self.plot_uncertainty_distribution
             }
 
-            # Reliability diagram requires ground-truth labels
+            # Reliability diagrams require ground-truth labels
             if self.calibration_table is not None:
                 plot_functions["reliability_diagram"] = (
                     self.plot_reliability_diagram
                 )
 
+            # Adaptive reliability diagram
+            if self.adaptive_calibration_table is not None:
+                plot_functions["adaptive_reliability_diagram"] = (
+                    self.plot_adaptive_reliability_diagram
+                )
+            # Classwise ECE plot
+            if self.classwise_calibration_table is not None:
+                plot_functions["classwise_ece"] = (
+                    self.plot_classwise_calibration
+                )
+            # Risk-coverage curve
+            if self.y_true is not None:
+                plot_functions["risk_coverage_curve"] = (
+                    self.plot_risk_coverage_curve
+                )
             for plot_name, plot_function in plot_functions.items():
 
                 first_format = plot_formats[0]
@@ -323,7 +568,23 @@ class ClassificationReport:
             self.calibration_table,
             **kwargs
         )
+    def plot_adaptive_reliability_diagram(self, **kwargs):
+        """
+        Plot the adaptive calibration reliability diagram.
+        """
 
+        if self.adaptive_calibration_table is None:
+            raise ValueError(
+                "Provide y_true to generate an adaptive reliability diagram."
+            )
+
+        from uqbench.plots import plot_reliability_diagram
+
+        return plot_reliability_diagram(
+            self.adaptive_calibration_table,
+            title="Adaptive Reliability Diagram",
+            **kwargs
+        )
     def plot_confidence_distribution(self, **kwargs):
 
         from uqbench.plots import plot_confidence_distribution

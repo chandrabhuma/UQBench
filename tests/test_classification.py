@@ -112,3 +112,78 @@ def test_class_names(sample_data):
     )
 
     assert report is not None
+# UQBench v0.3.0 — Calibration Integration Tests
+
+def test_summary_contains_new_calibration_metrics(sample_data):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+    metrics = report.calibration_metrics
+
+    assert "Adaptive Expected Calibration Error" in metrics.index
+    assert "Classwise Expected Calibration Error" in metrics.index
+
+
+def test_adaptive_calibration_results_available(sample_data):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+
+    adaptive_results = report.adaptive_calibration_results()
+
+    assert adaptive_results is not None
+    assert len(adaptive_results) > 0
+    assert "confidence" in adaptive_results.columns
+    assert "accuracy" in adaptive_results.columns
+
+
+def test_classwise_calibration_results_available(sample_data):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+
+    classwise_results = report.classwise_calibration_results()
+
+    assert classwise_results is not None
+    assert len(classwise_results) == P.shape[1]
+    assert "class" in classwise_results.columns
+    assert "Classwise_ECE" in classwise_results.columns
+
+
+def test_calibration_tables_without_ground_truth(sample_data):
+    P, y = sample_data
+
+    report = classification_report(P)
+
+    assert report.adaptive_calibration_table is None
+    assert report.classwise_calibration_table is None
+# RMSCE Integration Tests — UQBench v0.3.0
+
+def test_rmsce_appears_in_calibration_metrics(sample_data):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+
+    assert "Root Mean Squared Calibration Error" in (
+        report.calibration_metrics.index
+    )
+
+
+def test_rmsce_value_is_bounded(sample_data):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+
+    rmsce = report.calibration_metrics[
+        "Root Mean Squared Calibration Error"
+    ]
+
+    assert 0 <= rmsce <= 1
+
+
+def test_rmsce_is_absent_without_ground_truth(sample_data):
+    P, y = sample_data
+
+    report = classification_report(P)
+
+    assert report.calibration_metrics is None
