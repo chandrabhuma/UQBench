@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/chandrabhuma/UQBench">
-    <img src="https://img.shields.io/badge/version-0.2.0-blue.svg" alt="Version 0.2.0">
+    <img src="https://img.shields.io/badge/version-0.3.0-blue.svg" alt="Version 0.3.0">
   </a>
   <a href="https://github.com/chandrabhuma/UQBench/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License">
@@ -211,19 +211,19 @@ UQBench is under active development. Planned extensions include:
 
 | Version | Planned Features |
 |---|---|
-| v0.3.0 | Additional calibration measures and selective prediction evaluation (implemented on development branch) |
+| v0.3.0 | Advanced calibration evaluation and selective prediction |
 | v0.4.0 | Ensemble-based and repeated-prediction uncertainty estimation |
 | v0.5.0 | Conformal prediction evaluation |
 | Future releases | Regression uncertainty and distribution-shift evaluation |
 
-The v0.3.0 extensions have been implemented on the development branch and are pending release. They are not part of the current v0.2.0 release.
+UQBench v0.3.0 includes advanced calibration evaluation and selective prediction capabilities.
 
 ## Testing and Validation
 
 The current implementation has been validated using automated unit tests.
 
 - **v0.2.0:** 48 automated tests passed.
-- **v0.3.0 development branch:** 112 automated tests passed.
+- **v0.3.0:** 112 automated tests passed.
 - Package build verified for source distribution and wheel.
 - Distribution metadata checked using `twine check`.
 
