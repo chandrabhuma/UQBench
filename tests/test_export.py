@@ -1,7 +1,8 @@
 
+from pathlib import Path
+
 import numpy as np
 import pytest
-
 import matplotlib.pyplot as plt
 
 from uqbench import classification_report
@@ -41,9 +42,22 @@ def test_export_all_formats(tmp_path, test_data, monkeypatch):
         formats=["csv", "png", "pdf"]
     )
 
-    assert len(exported) == 16
+    assert len(exported) == 19
 
-# Verify newly added v0.3.0 calibration exports
+    # Verify selective prediction exports
+    assert "risk_coverage_results" in exported
+    assert "risk_coverage_curve_png" in exported
+    assert "risk_coverage_curve_pdf" in exported
+
+    # Verify exported files exist
+    for key in [
+        "risk_coverage_results",
+        "risk_coverage_curve_png",
+        "risk_coverage_curve_pdf"
+    ]:
+        assert Path(exported[key]).exists()
+
+    # Verify newly added v0.3.0 calibration exports
     assert "adaptive_calibration_results" in exported
     assert "classwise_calibration_results" in exported
     assert "adaptive_reliability_diagram_png" in exported

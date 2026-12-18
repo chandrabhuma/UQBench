@@ -36,7 +36,8 @@ The toolbox is designed to work with predicted class probabilities from differen
 
 - **Uncertainty Metrics:** Quantify predictive uncertainty using multiple probability-based measures.
 - **Classification Evaluation:** Evaluate model performance using accuracy, Brier score, and negative log-likelihood.
-- **Calibration Analysis:** Assess the agreement between predicted confidence and actual prediction accuracy.
+- **Calibration Analysis:** Evaluate calibration using fixed-bin, adaptive, classwise, and RMS calibration errors.
+- **Selective Prediction:** Evaluate confidence-based sample acceptance, coverage, selective risk, and risk–coverage trade-offs.
 - **Reliability Visualization:** Generate reliability diagrams and other diagnostic plots.
 - **Result Export:** Export evaluation results as CSV, PNG, and PDF files.
 - **Model Independent:** Use probability outputs from different classification algorithms.
@@ -70,10 +71,29 @@ UQBench provides calibration-related evaluation methods:
 
 - Expected Calibration Error (ECE)
 - Maximum Calibration Error (MCE)
+- Adaptive Expected Calibration Error (Adaptive ECE)
+- Classwise Expected Calibration Error
+- Root Mean Square Calibration Error (RMSCE)
 - Calibration Table
 - Reliability Diagram
+- Adaptive Reliability Diagram
+- Classwise Calibration Visualization
 
 These methods help investigate whether a classifier's predicted confidence corresponds to its actual predictive performance.
+
+
+### 4. Selective Prediction Evaluation
+
+UQBench supports confidence-based selective prediction, allowing a classifier to abstain from predictions when its confidence is below a specified threshold.
+
+Implemented methods include:
+
+- **Coverage:** Fraction of samples accepted for prediction.
+- **Selective Risk:** Classification error rate among accepted samples.
+- **Risk–Coverage Curve:** Illustrates how prediction risk changes as the accepted sample coverage varies.
+- **Area Under the Risk–Coverage Curve (AURC):** Summarizes the risk–coverage trade-off using trapezoidal integration.
+
+Samples are accepted when their maximum predicted class probability is greater than or equal to the selected confidence threshold. Samples with tied confidence values are accepted together when constructing the risk–coverage curve.
 
 ## Installation
 
@@ -127,6 +147,24 @@ print(report)
 
 The example demonstrates how to provide class probabilities and corresponding ground-truth labels to generate an uncertainty evaluation report.
 
+### Selective Prediction Example
+
+Selective prediction allows the classifier to abstain from predictions when its confidence is below a specified threshold.
+
+```python
+# Evaluate selective prediction at a confidence threshold of 0.7
+selective_results = report.selective_prediction_results(threshold=0.7)
+print(selective_results)
+
+# Calculate the risk–coverage curve and AURC
+risk_coverage = report.risk_coverage_results()
+print(risk_coverage)
+print("AURC:", report.aurc)
+
+# Visualize the risk–coverage trade-off
+report.plot_risk_coverage_curve()
+```
+
 ## Exporting Results
 
 UQBench supports exporting evaluation results into multiple formats for further analysis and reporting.
@@ -145,10 +183,16 @@ The exported results include:
 | `sample_results.csv` | Sample-level prediction results. |
 | `uncertainty_metrics.csv` | Sample-level uncertainty metric values. |
 | `summary_metrics.csv` | Summary of evaluation metrics. |
-| `calibration_results.csv` | Calibration-related results when ground-truth labels are available. |
+| `calibration_results.csv` | Fixed-bin calibration results. |
+| `adaptive_calibration_results.csv` | Adaptive calibration results. |
+| `classwise_calibration_results.csv` | Classwise calibration results. |
+| `risk_coverage_results.csv` | Risk–coverage values and AURC when ground-truth labels are available. |
 | Confidence Distribution | Visualization of prediction confidence. |
 | Uncertainty Distribution | Visualization of predictive uncertainty. |
-| Reliability Diagram | Calibration visualization when ground-truth labels are available. |
+| Reliability Diagram | Fixed-bin calibration visualization. |
+| Adaptive Reliability Diagram | Adaptive calibration visualization. |
+| Classwise Calibration Plot | Classwise calibration visualization. |
+| `risk_coverage_curve.png` / `risk_coverage_curve.pdf` | Risk–coverage curve visualizations. |
 
 ## Applications
 
@@ -167,18 +211,19 @@ UQBench is under active development. Planned extensions include:
 
 | Version | Planned Features |
 |---|---|
-| v0.3.0 | Additional calibration measures and selective prediction evaluation |
+| v0.3.0 | Additional calibration measures and selective prediction evaluation (implemented on development branch) |
 | v0.4.0 | Ensemble-based and repeated-prediction uncertainty estimation |
 | v0.5.0 | Conformal prediction evaluation |
 | Future releases | Regression uncertainty and distribution-shift evaluation |
 
-These are planned extensions and are not part of the current v0.2.0 release.
+The v0.3.0 extensions have been implemented on the development branch and are pending release. They are not part of the current v0.2.0 release.
 
 ## Testing and Validation
 
 The current implementation has been validated using automated unit tests.
 
-- **48 automated tests passed**
+- **v0.2.0:** 48 automated tests passed.
+- **v0.3.0 development branch:** 112 automated tests passed.
 - Package build verified for source distribution and wheel.
 - Distribution metadata checked using `twine check`.
 

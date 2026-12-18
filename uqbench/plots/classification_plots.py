@@ -421,3 +421,108 @@ def plot_classwise_ece(
     plt.show()
 
     return fig, ax
+
+
+
+def plot_risk_coverage_curve(
+    risk_coverage_table,
+    aurc=None,
+    title="Risk-Coverage Curve",
+    figsize=(8, 6),
+    save_path=None
+):
+    """
+    Plot the risk-coverage curve.
+
+    Parameters
+    ----------
+    risk_coverage_table : pandas.DataFrame
+        Must contain Coverage and Risk columns.
+    aurc : float, optional
+        Area Under the Risk-Coverage Curve.
+    title : str
+        Plot title.
+    figsize : tuple
+        Figure dimensions.
+    save_path : str, optional
+        File path to save the figure.
+
+    Returns
+    -------
+    fig, ax
+    """
+    required_columns = ["Coverage", "Risk"]
+
+    for column in required_columns:
+        if column not in risk_coverage_table.columns:
+            raise ValueError(
+                f"Risk-coverage table must contain '{column}'."
+            )
+
+    if risk_coverage_table.empty:
+        raise ValueError("Risk-coverage table is empty.")
+
+    coverage = risk_coverage_table["Coverage"].to_numpy(dtype=float)
+    risk = risk_coverage_table["Risk"].to_numpy(dtype=float)
+
+    if not np.all(np.isfinite(coverage)) or not np.all(np.isfinite(risk)):
+        raise ValueError("Coverage and risk values must be finite.")
+
+    if np.any((coverage < 0) | (coverage > 1)):
+        raise ValueError("Coverage values must be between 0 and 1.")
+
+    if np.any((risk < 0) | (risk > 1)):
+        raise ValueError("Risk values must be between 0 and 1.")
+
+    fig, ax = plt.subplots(figsize=figsize)
+
+    ax.plot(
+        coverage,
+        risk,
+        marker="o",
+        linewidth=2,
+        markersize=7,
+        color="tab:blue",
+        label="Risk-coverage curve"
+    )
+
+    ax.fill_between(
+        coverage,
+        risk,
+        alpha=0.15,
+        color="tab:blue"
+    )
+
+    ax.set_xlabel("Coverage", fontsize=12)
+    ax.set_ylabel("Selective Risk", fontsize=12)
+
+    if aurc is not None:
+        ax.set_title(
+            f"{title}\nAURC = {aurc:.4f}",
+            fontsize=14,
+            fontweight="bold"
+        )
+    else:
+        ax.set_title(title, fontsize=14, fontweight="bold")
+
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+
+    ax.set_xticks(np.linspace(0, 1, 6))
+    ax.set_yticks(np.linspace(0, 1, 6))
+
+    ax.grid(alpha=0.25)
+    ax.legend(loc="best")
+
+    plt.tight_layout()
+
+    if save_path is not None:
+        plt.savefig(
+            save_path,
+            dpi=300,
+            bbox_inches="tight"
+        )
+
+    plt.show()
+
+    return fig, ax

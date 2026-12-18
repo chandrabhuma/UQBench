@@ -3,7 +3,9 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from pathlib import Path
-
+from uqbench.plots.classification_plots import (
+    plot_risk_coverage_curve
+)
 from uqbench.metrics.entropy import (
     predictive_entropy,
     normalized_entropy,
@@ -29,7 +31,11 @@ from uqbench.metrics.calibration import (
     classwise_calibration_error,
     rms_calibration_error
 )
-
+from uqbench.metrics.selective import (
+    selective_prediction_metrics,
+    risk_coverage_curve,
+    area_under_risk_coverage_curve
+)
 
 class ClassificationReport:
 
@@ -81,7 +87,11 @@ class ClassificationReport:
         self.calibration_table = None
         self.adaptive_calibration_table = None
         self.classwise_calibration_table = None
-
+        # Selective prediction results
+        self.selective_metrics = None
+        self.accepted_mask = None
+        self.risk_coverage_table = None
+        self.aurc = None
         if y_true is not None:
 
             self.y_true = _validate_labels(
@@ -188,6 +198,105 @@ class ClassificationReport:
     def sample_results(self):
         return self.per_sample.copy()
 
+    def selective_prediction_results(self, threshold=0.5):
+        """
+        Calculate confidence-based selective prediction metrics.
+
+        Samples are accepted when their maximum predicted probability
+        is greater than or equal to the specified threshold.
+
+        Parameters
+        ----------
+        threshold : float, default=0.5
+            Minimum confidence required to accept a prediction.
+
+        Returns
+        -------
+        pandas.Series
+            Coverage, selective risk, accepted count, rejected count,
+            and confidence threshold.
+        """
+        if self.y_true is None:
+            raise ValueError(
+                "Ground-truth labels are required for selective prediction."
+            )
+
+        results = selective_prediction_metrics(
+            self.probabilities,
+            self.y_true,
+            threshold=threshold
+        )
+
+        self.accepted_mask = results["accepted_mask"]
+
+        self.selective_metrics = pd.Series({
+            "Threshold": results["threshold"],
+            "Coverage": results["coverage"],
+            "Selective Risk": results["selective_risk"],
+            "Accepted Samples": results["accepted_count"],
+            "Rejected Samples": results["rejected_count"]
+        }, name="Value")
+
+        return self.selective_metrics.copy()
+    def risk_coverage_results(self):
+        """
+        Calculate the risk-coverage curve and AURC.
+
+        Returns
+        -------
+        pandas.DataFrame
+            Coverage, selective risk, and confidence threshold
+            at each point of the risk-coverage curve.
+
+        Notes
+        -----
+        The AURC value is available through self.aurc.
+        """
+        if self.y_true is None:
+            raise ValueError(
+                "Ground-truth labels are required for risk-coverage analysis."
+            )
+
+        curve = risk_coverage_curve(
+            self.probabilities,
+            self.y_true
+        )
+
+        self.aurc = area_under_risk_coverage_curve(
+            self.probabilities,
+            self.y_true
+        )
+
+        thresholds = np.concatenate(([np.nan], curve["thresholds"]))
+
+        self.risk_coverage_table = pd.DataFrame({
+            "Coverage": curve["coverage"],
+            "Risk": curve["risk"],
+            "Threshold": thresholds
+        })
+
+        return self.risk_coverage_table.copy()
+    def plot_risk_coverage_curve(self, save_path=None, figsize=(8, 6)):
+        """
+        Plot the risk-coverage curve.
+
+        If risk-coverage results have not been calculated,
+        they are calculated automatically.
+        """
+        if self.y_true is None:
+            raise ValueError(
+                "Ground-truth labels are required for risk-coverage plotting."
+            )
+
+        if self.risk_coverage_table is None:
+            self.risk_coverage_results()
+
+        return plot_risk_coverage_curve(
+            risk_coverage_table=self.risk_coverage_table,
+            aurc=self.aurc,
+            save_path=save_path,
+            figsize=figsize
+        )
     def calibration_results(self):
         if self.calibration_table is None:
             raise ValueError("Provide y_true to calculate calibration metrics.")
@@ -355,6 +464,23 @@ class ClassificationReport:
                 exported_files["classwise_calibration_results"] = str(
                     classwise_path
                 )
+            # Risk-coverage results
+            if self.y_true is not None:
+                risk_coverage_path = (
+                    csv_dir / "risk_coverage_results.csv"
+                )
+
+                risk_coverage = self.risk_coverage_results().copy()
+                risk_coverage["AURC"] = self.aurc
+
+                risk_coverage.to_csv(
+                    risk_coverage_path,
+                    index=False
+                )
+
+                exported_files["risk_coverage_results"] = str(
+                    risk_coverage_path
+                )
         # --------------------------------------------------
         # 2. Export plots
         # --------------------------------------------------
@@ -386,6 +512,11 @@ class ClassificationReport:
             if self.classwise_calibration_table is not None:
                 plot_functions["classwise_ece"] = (
                     self.plot_classwise_calibration
+                )
+            # Risk-coverage curve
+            if self.y_true is not None:
+                plot_functions["risk_coverage_curve"] = (
+                    self.plot_risk_coverage_curve
                 )
             for plot_name, plot_function in plot_functions.items():
 
