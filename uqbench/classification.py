@@ -29,12 +29,14 @@ from uqbench.metrics.calibration import (
     calibration_errors,
     adaptive_calibration_error,
     classwise_calibration_error,
-    rms_calibration_error
+    rms_calibration_error,
+    thresholded_adaptive_calibration_error
 )
 from uqbench.metrics.selective import (
     selective_prediction_metrics,
     risk_coverage_curve,
-    area_under_risk_coverage_curve
+    area_under_risk_coverage_curve,
+    excess_area_under_risk_coverage_curve
 )
 
 class ClassificationReport:
@@ -92,6 +94,7 @@ class ClassificationReport:
         self.accepted_mask = None
         self.risk_coverage_table = None
         self.aurc = None
+        self.eaurc = None
         if y_true is not None:
 
             self.y_true = _validate_labels(
@@ -146,6 +149,12 @@ class ClassificationReport:
                 self.y_true,
                 n_bins=n_bins
             )
+
+            tace_calibration = thresholded_adaptive_calibration_error(
+                self.probabilities,
+                self.y_true,
+                n_bins=n_bins
+            )
             self.calibration_metrics = pd.Series({
                 "Expected Calibration Error": calibration["ECE"],
                 "Maximum Calibration Error": calibration["MCE"],
@@ -154,7 +163,9 @@ class ClassificationReport:
                 "Classwise Expected Calibration Error":
                     classwise_calibration["Classwise_ECE"],
                 "Root Mean Squared Calibration Error":
-                    rms_calibration["RMSCE"]
+                    rms_calibration["RMSCE"],
+                "Thresholded Adaptive Calibration Error":
+                    tace_calibration["TACE"]
             }, name="Value")
 
             self.calibration_table = pd.DataFrame(
@@ -194,6 +205,47 @@ class ClassificationReport:
             print("\n3. Probability Calibration Metrics")
             print("-" * 65)
             print(self.calibration_metrics.round(4).to_string())
+
+        if self.selective_metrics is not None or self.aurc is not None:
+
+            print("\n4. Selective Prediction Metrics")
+            print("-" * 65)
+
+            if self.selective_metrics is not None:
+                display_metrics = self.selective_metrics[
+                    ["Coverage", "Selective Risk"]
+                ]
+                print(display_metrics.round(4).to_string())
+
+            if self.aurc is not None:
+                print(f"{'AURC':<35} {self.aurc:.4f}")
+
+            if self.eaurc is not None:
+                print(f"{'Excess AURC (E-AURC)':<35} {self.eaurc:.4f}")
+
+    def __str__(self):
+        """
+        Return the readable classification report as a string.
+        """
+        from io import StringIO
+        from contextlib import redirect_stdout
+
+        buffer = StringIO()
+
+        with redirect_stdout(buffer):
+            self.summary()
+
+        return buffer.getvalue().rstrip()
+
+    def __repr__(self):
+        """
+        Return a concise representation of the report object.
+        """
+        return (
+            f"ClassificationReport("
+            f"n_samples={self.n_samples}, "
+            f"n_classes={self.n_classes})"
+        )
 
     def sample_results(self):
         return self.per_sample.copy()
@@ -263,6 +315,11 @@ class ClassificationReport:
         )
 
         self.aurc = area_under_risk_coverage_curve(
+            self.probabilities,
+            self.y_true
+        )
+
+        self.eaurc = excess_area_under_risk_coverage_curve(
             self.probabilities,
             self.y_true
         )

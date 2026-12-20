@@ -78,3 +78,76 @@ def test_reliability_diagram_requires_labels():
         assert False, "Expected ValueError"
     except ValueError:
         pass
+
+
+# UQBench v0.4.0 — Automatic Class Label Tests
+
+def test_classwise_plot_auto_labels_short_names():
+    P = np.array([
+        [0.9, 0.1],
+        [0.2, 0.8],
+        [0.8, 0.2],
+        [0.1, 0.9]
+    ])
+    y = np.array([0, 1, 0, 1])
+
+    report = classification_report(
+        P, y, class_names=["Fibres", "Particles"]
+    )
+
+    fig, ax = report.plot_classwise_calibration()
+
+    labels = [tick.get_text() for tick in ax.get_xticklabels()]
+    assert labels == ["Fibres", "Particles"]
+
+    import matplotlib.pyplot as plt
+    plt.close(fig)
+
+
+def test_classwise_plot_auto_wraps_long_names():
+    P = np.array([
+        [0.9, 0.1],
+        [0.2, 0.8],
+        [0.8, 0.2],
+        [0.1, 0.9]
+    ])
+    y = np.array([0, 1, 0, 1])
+
+    names = [
+        "Long scientific material classification name",
+        "Another very lengthy material category name"
+    ]
+
+    report = classification_report(P, y, class_names=names)
+
+    fig, ax = report.plot_classwise_calibration()
+
+    labels = [tick.get_text() for tick in ax.get_xticklabels()]
+    assert any("\n" in label for label in labels)
+
+    import matplotlib.pyplot as plt
+    plt.close(fig)
+
+
+def test_classwise_plot_index_labels():
+    P = np.array([
+        [0.9, 0.1],
+        [0.2, 0.8],
+        [0.8, 0.2],
+        [0.1, 0.9]
+    ])
+    y = np.array([0, 1, 0, 1])
+
+    report = classification_report(
+        P, y, class_names=["Fibres", "Particles"]
+    )
+
+    fig, ax = report.plot_classwise_calibration(
+        label_style="index"
+    )
+
+    labels = [tick.get_text() for tick in ax.get_xticklabels()]
+    assert labels == ["Class 0", "Class 1"]
+
+    import matplotlib.pyplot as plt
+    plt.close(fig)

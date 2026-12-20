@@ -291,3 +291,149 @@ def rms_calibration_error(probabilities, y_true, n_bins=15):
         "RMSCE": rmsce,
         "bin_results": bin_results
     }
+def thresholded_adaptive_calibration_error(
+    probabilities,
+    y_true,
+    n_bins=15,
+    threshold=0.01
+):
+    """
+    Calculate Thresholded Adaptive Calibration Error (TACE).
+
+    Uses a one-vs-rest approach for each class. Probabilities below
+    the threshold are excluded. Remaining probabilities are sorted
+    and divided into approximately equal-frequency bins.
+
+    TACE is calculated by averaging the calibration gaps across
+    non-empty bins for each class, followed by a macro-average
+    across classes containing retained probabilities.
+
+    Parameters
+    ----------
+    probabilities : array-like of shape (n_samples, n_classes)
+        Predicted class probabilities.
+
+    y_true : array-like of shape (n_samples,)
+        Ground-truth class labels.
+
+    n_bins : int, default=15
+        Maximum number of adaptive bins per class.
+
+    threshold : float, default=0.01
+        Minimum class probability retained for calibration.
+
+    Returns
+    -------
+    dict
+        TACE value and per-class calibration statistics.
+    """
+
+    P = _validate_probabilities(probabilities)
+
+    y = _validate_labels(
+        y_true, P.shape[0], P.shape[1]
+    )
+
+    if (
+        not isinstance(n_bins, (int, np.integer))
+        or isinstance(n_bins, (bool, np.bool_))
+        or n_bins < 1
+    ):
+        raise ValueError("n_bins must be a positive integer.")
+
+    if (
+        not isinstance(threshold, (int, float, np.integer, np.floating))
+        or isinstance(threshold, (bool, np.bool_))
+        or not np.isfinite(threshold)
+        or not 0 <= threshold <= 1
+    ):
+        raise ValueError("threshold must be between 0 and 1.")
+
+    n_classes = P.shape[1]
+
+    class_results = []
+    class_tace_values = []
+
+    for c in range(n_classes):
+
+        class_probabilities = P[:, c]
+        class_correctness = (y == c).astype(float)
+
+        # Retain probabilities above the threshold
+        mask = class_probabilities >= threshold
+
+        retained_probabilities = class_probabilities[mask]
+        retained_correctness = class_correctness[mask]
+
+        bin_results = []
+
+        if len(retained_probabilities) == 0:
+            class_results.append({
+                "class": c,
+                "TACE": None,
+                "retained_samples": 0,
+                "bin_results": bin_results
+            })
+            continue
+
+        # Sort retained probabilities
+        sorted_indices = np.argsort(
+            retained_probabilities,
+            kind="stable"
+        )
+
+        probabilities_sorted = retained_probabilities[sorted_indices]
+        correctness_sorted = retained_correctness[sorted_indices]
+
+        # Divide into approximately equal-frequency bins
+        bins = np.array_split(
+            np.arange(len(probabilities_sorted)),
+            min(n_bins, len(probabilities_sorted))
+        )
+
+        gaps = []
+
+        for i, indices in enumerate(bins):
+
+            bin_confidence = np.mean(
+                probabilities_sorted[indices]
+            )
+
+            bin_accuracy = np.mean(
+                correctness_sorted[indices]
+            )
+
+            gap = abs(bin_accuracy - bin_confidence)
+            gaps.append(gap)
+
+            bin_results.append({
+                "bin": i + 1,
+                "count": len(indices),
+                "accuracy": bin_accuracy,
+                "confidence": bin_confidence,
+                "calibration_gap": gap
+            })
+
+        class_tace = float(np.mean(gaps))
+        class_tace_values.append(class_tace)
+
+        class_results.append({
+            "class": c,
+            "TACE": class_tace,
+            "retained_samples": len(retained_probabilities),
+            "bin_results": bin_results
+        })
+
+    # Macro-average across classes with retained probabilities
+    tace = (
+        float(np.mean(class_tace_values))
+        if class_tace_values else 0.0
+    )
+
+    return {
+        "TACE": tace,
+        "class_tace_values": class_tace_values,
+        "class_results": class_results,
+        "threshold": float(threshold),
+        "n_bins": n_bins
+    }
