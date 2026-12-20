@@ -383,3 +383,68 @@ def test_rmsce_invalid_label_length():
 
     with pytest.raises(ValueError):
         rms_calibration_error(P, y)
+
+
+# UQBench v0.4.0 — TACE Tests
+
+def test_tace_returns_expected_keys():
+    from uqbench.metrics.calibration import (
+        thresholded_adaptive_calibration_error
+    )
+
+    P = np.array([
+        [0.90, 0.08, 0.02],
+        [0.10, 0.80, 0.10],
+        [0.20, 0.30, 0.50],
+        [0.70, 0.20, 0.10]
+    ])
+    y = np.array([0, 1, 2, 1])
+
+    result = thresholded_adaptive_calibration_error(P, y)
+
+    assert "TACE" in result
+    assert "class_results" in result
+    assert 0 <= result["TACE"] <= 1
+
+
+def test_tace_excludes_probabilities_below_threshold():
+    from uqbench.metrics.calibration import (
+        thresholded_adaptive_calibration_error
+    )
+
+    P = np.array([
+        [0.90, 0.08, 0.02],
+        [0.10, 0.80, 0.10],
+        [0.20, 0.30, 0.50],
+        [0.70, 0.20, 0.10]
+    ])
+    y = np.array([0, 1, 2, 1])
+
+    result = thresholded_adaptive_calibration_error(
+        P, y, threshold=0.15
+    )
+
+    for class_result in result["class_results"]:
+        assert all(
+            item["count"] > 0
+            for item in class_result["bin_results"]
+        )
+
+
+def test_tace_rejects_invalid_threshold():
+    from uqbench.metrics.calibration import (
+        thresholded_adaptive_calibration_error
+    )
+
+    P = np.array([[0.8, 0.2], [0.3, 0.7]])
+    y = np.array([0, 1])
+
+    with pytest.raises(ValueError):
+        thresholded_adaptive_calibration_error(
+            P, y, threshold=-0.1
+        )
+
+    with pytest.raises(ValueError):
+        thresholded_adaptive_calibration_error(
+            P, y, threshold=1.1
+        )

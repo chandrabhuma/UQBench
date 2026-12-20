@@ -74,10 +74,13 @@ UQBench provides calibration-related evaluation methods:
 - Adaptive Expected Calibration Error (Adaptive ECE)
 - Classwise Expected Calibration Error
 - Root Mean Square Calibration Error (RMSCE)
+- Thresholded Adaptive Calibration Error (TACE)
 - Calibration Table
 - Reliability Diagram
 - Adaptive Reliability Diagram
 - Classwise Calibration Visualization
+
+**Thresholded Adaptive Calibration Error (TACE)** uses a class-wise one-vs-rest approach. It excludes class probabilities below a specified threshold, divides the retained probabilities into approximately equal-frequency bins, and averages the calibration gaps across bins and classes. The default threshold is 0.01 and the default number of bins is 15.
 
 These methods help investigate whether a classifier's predicted confidence corresponds to its actual predictive performance.
 
@@ -92,6 +95,7 @@ Implemented methods include:
 - **Selective Risk:** Classification error rate among accepted samples.
 - **Risk–Coverage Curve:** Illustrates how prediction risk changes as the accepted sample coverage varies.
 - **Area Under the Risk–Coverage Curve (AURC):** Summarizes the risk–coverage trade-off using trapezoidal integration.
+- **Excess AURC (E-AURC):** Measures the difference between the model's AURC and the optimal AURC obtained by ranking correctly classified samples before incorrectly classified samples. Lower values indicate better confidence ranking; zero indicates optimal ranking under the implemented integration convention.
 
 Samples are accepted when their maximum predicted class probability is greater than or equal to the selected confidence threshold. Samples with tied confidence values are accepted together when constructing the risk–coverage curve.
 
@@ -160,9 +164,32 @@ print(selective_results)
 risk_coverage = report.risk_coverage_results()
 print(risk_coverage)
 print("AURC:", report.aurc)
+print("E-AURC:", report.eaurc)
 
 # Visualize the risk–coverage trade-off
 report.plot_risk_coverage_curve()
+```
+
+### Standalone Metric Usage
+
+The calibration and selective prediction metrics can also be imported independently:
+
+```python
+from uqbench import (
+    thresholded_adaptive_calibration_error,
+    excess_area_under_risk_coverage_curve
+)
+
+tace_result = thresholded_adaptive_calibration_error(
+    y_prob, y_true
+)
+
+eaurc_result = excess_area_under_risk_coverage_curve(
+    y_prob, y_true
+)
+
+print("TACE:", tace_result["TACE"])
+print("E-AURC:", eaurc_result)
 ```
 
 ## Exporting Results
@@ -212,11 +239,11 @@ UQBench is under active development. Planned extensions include:
 | Version | Planned Features |
 |---|---|
 | v0.3.0 | Advanced calibration evaluation and selective prediction |
-| v0.4.0 | Ensemble-based and repeated-prediction uncertainty estimation |
+| v0.4.0 | TACE, E-AURC, classification report improvements, and public metric exports |
 | v0.5.0 | Conformal prediction evaluation |
 | Future releases | Regression uncertainty and distribution-shift evaluation |
 
-UQBench v0.3.0 includes advanced calibration evaluation and selective prediction capabilities.
+UQBench v0.4.0 (under development) extends calibration and selective prediction evaluation with TACE and E-AURC, alongside improvements to classification reporting and public metric access.
 
 ## Testing and Validation
 
@@ -224,6 +251,7 @@ The current implementation has been validated using automated unit tests.
 
 - **v0.2.0:** 48 automated tests passed.
 - **v0.3.0:** 112 automated tests passed.
+- **v0.4.0 (development):** 129 automated tests passed.
 - Package build verified for source distribution and wheel.
 - Distribution metadata checked using `twine check`.
 

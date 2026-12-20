@@ -161,3 +161,76 @@ def area_under_risk_coverage_curve(probabilities, y_true):
     )
 
     return float(aurc)
+def excess_area_under_risk_coverage_curve(probabilities, y_true):
+    """
+    Calculate Excess Area Under the Risk-Coverage Curve (E-AURC).
+
+    E-AURC is the difference between the model's AURC and the
+    optimal AURC obtained by ranking correctly classified samples
+    before incorrectly classified samples.
+
+    The optimal baseline uses the same trapezoidal integration
+    and grouped-coverage convention as risk_coverage_curve().
+
+    Parameters
+    ----------
+    probabilities : array-like of shape (n_samples, n_classes)
+        Predicted class probabilities.
+
+    y_true : array-like of shape (n_samples,)
+        Ground-truth class labels.
+
+    Returns
+    -------
+    float
+        Excess area under the risk-coverage curve.
+    """
+
+    P = _validate_probabilities(probabilities)
+
+    y = _validate_labels(
+        y_true, P.shape[0], P.shape[1]
+    )
+
+    predictions = np.argmax(P, axis=1)
+    errors = (predictions != y).astype(int)
+
+    # Model AURC
+    model_aurc = area_under_risk_coverage_curve(P, y)
+
+    # Optimal ranking: correct predictions first, errors last
+    sorted_errors = np.sort(errors, kind="stable")
+
+    cumulative_errors = np.cumsum(sorted_errors)
+
+    accepted_counts = np.arange(1, len(y) + 1)
+
+    coverage = accepted_counts / len(y)
+    risk = cumulative_errors / accepted_counts
+
+    # Group identical risk values to use the same integration
+    # convention as the confidence-grouped model risk-coverage curve.
+    group_ends = np.r_[
+        np.flatnonzero(risk[:-1] != risk[1:]),
+        len(y) - 1
+    ]
+
+    optimal_coverage = coverage[group_ends]
+    optimal_risk = risk[group_ends]
+
+    optimal_coverage = np.insert(
+        optimal_coverage, 0, 0.0
+    )
+    optimal_risk = np.insert(
+        optimal_risk, 0, 0.0
+    )
+
+    optimal_aurc = trapezoid(
+        optimal_risk,
+        optimal_coverage
+    )
+
+    excess_aurc = model_aurc - optimal_aurc
+
+    # Avoid tiny negative floating-point errors
+    return float(max(0.0, excess_aurc))

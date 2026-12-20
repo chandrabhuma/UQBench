@@ -187,3 +187,95 @@ def test_rmsce_is_absent_without_ground_truth(sample_data):
     report = classification_report(P)
 
     assert report.calibration_metrics is None
+
+
+# UQBench v0.4.0 — Complete Summary Tests
+
+def test_summary_contains_selective_prediction_metrics(sample_data, capsys):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+
+    report.selective_prediction_results(threshold=0.70)
+    report.risk_coverage_results()
+
+    report.summary()
+
+    summary = capsys.readouterr().out
+
+    assert "Selective Prediction Metrics" in summary
+    assert "Coverage" in summary
+    assert "Selective Risk" in summary
+    assert "AURC" in summary
+
+
+def test_summary_without_selective_results(sample_data, capsys):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+    report.summary()
+
+    summary = capsys.readouterr().out
+
+    assert "Selective Prediction Metrics" not in summary
+
+
+# UQBench v0.4.0 — Readable Report Representation Tests
+
+def test_str_returns_readable_report(sample_data):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+    result = str(report)
+
+    assert isinstance(result, str)
+    assert "UQBench - Classification Report" in result
+    assert "Predictive Uncertainty Metrics" in result
+    assert "Accuracy" in result
+
+
+def test_print_report_matches_summary(sample_data, capsys):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+
+    report.summary()
+    summary_output = capsys.readouterr().out
+
+    print(report)
+    print_output = capsys.readouterr().out
+
+    assert print_output == summary_output
+
+
+def test_repr_contains_report_dimensions(sample_data):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+    representation = repr(report)
+
+    assert "ClassificationReport" in representation
+    assert f"n_samples={len(y)}" in representation
+    assert f"n_classes={P.shape[1]}" in representation
+# UQBench v0.4.0 — TACE Integration Tests
+
+def test_classification_report_contains_tace(sample_data):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+
+    assert (
+        "Thresholded Adaptive Calibration Error"
+        in report.calibration_metrics.index
+    )
+
+
+def test_summary_displays_tace(sample_data, capsys):
+    P, y = sample_data
+
+    report = classification_report(P, y)
+    report.summary()
+
+    output = capsys.readouterr().out
+
+    assert "Thresholded Adaptive Calibration Error" in output

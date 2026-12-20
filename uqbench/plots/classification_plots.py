@@ -333,16 +333,27 @@ def plot_uncertainty_distribution(
     return fig, axes, uncertainty
 
 
+
 def plot_classwise_ece(
     classwise_table,
     title="Classwise Expected Calibration Error",
     figsize=(8, 5),
     save_path=None,
-    class_names=None
+    class_names=None,
+    label_style="auto"
 ):
     """
     Plot Expected Calibration Error for individual classes.
+
+    Parameters
+    ----------
+    label_style : str, default="auto"
+        "auto"     : Display short names and wrap long names.
+        "original" : Display original class names without wrapping.
+        "index"    : Display Class 0, Class 1, etc.
     """
+
+    import textwrap
 
     required_columns = ["class", "Classwise_ECE"]
 
@@ -354,6 +365,11 @@ def plot_classwise_ece(
 
     if classwise_table.empty:
         raise ValueError("Classwise calibration table is empty.")
+
+    if label_style not in ("auto", "original", "index"):
+        raise ValueError(
+            "label_style must be 'auto', 'original', or 'index'."
+        )
 
     ece_values = classwise_table["Classwise_ECE"].to_numpy(
         dtype=float
@@ -370,11 +386,27 @@ def plot_classwise_ece(
             raise ValueError(
                 "class_names length must match the number of classes."
             )
-        labels = list(class_names)
+        original_labels = [str(name) for name in class_names]
     else:
+        original_labels = [
+            f"Class {c}"
+            for c in classwise_table["class"]
+        ]
+
+    if label_style == "index":
         labels = [
             f"Class {c}"
             for c in classwise_table["class"]
+        ]
+
+    elif label_style == "original":
+        labels = original_labels
+
+    else:
+        labels = [
+            textwrap.fill(label, width=14)
+            if len(label) > 14 else label
+            for label in original_labels
         ]
 
     fig, ax = plt.subplots(figsize=figsize)
@@ -386,7 +418,6 @@ def plot_classwise_ece(
         alpha=0.8
     )
 
-    # Display ECE values above each bar
     for bar, value in zip(bars, ece_values):
         ax.annotate(
             f"{value:.4f}",
@@ -406,6 +437,13 @@ def plot_classwise_ece(
         fontweight="bold"
     )
 
+    if len(labels) >= 8:
+        plt.setp(
+            ax.get_xticklabels(),
+            rotation=30,
+            ha="right"
+        )
+
     ax.set_ylim(0, max(0.1, np.max(ece_values) * 1.2))
     ax.grid(axis="y", alpha=0.25)
 
@@ -421,8 +459,6 @@ def plot_classwise_ece(
     plt.show()
 
     return fig, ax
-
-
 
 def plot_risk_coverage_curve(
     risk_coverage_table,

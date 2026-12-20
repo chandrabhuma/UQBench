@@ -232,3 +232,76 @@ def test_aurc_is_bounded(test_data):
     )
 
     assert 0.0 <= aurc <= 1.0
+# UQBench v0.4.0 — Excess AURC Tests
+
+def test_excess_aurc_is_zero_for_optimal_ranking():
+    from uqbench.metrics.selective import excess_area_under_risk_coverage_curve
+
+    P = np.array([
+        [0.90, 0.10],  # Correct
+        [0.85, 0.15],  # Correct
+        [0.60, 0.40],  # Incorrect
+        [0.55, 0.45]   # Incorrect
+    ])
+
+    y = np.array([0, 0, 1, 1])
+
+    result = excess_area_under_risk_coverage_curve(P, y)
+
+    assert np.isclose(result, 0.0, atol=1e-10)
+
+
+def test_excess_aurc_positive_for_poor_ranking():
+    from uqbench.metrics.selective import (
+        excess_area_under_risk_coverage_curve
+    )
+
+    P = np.array([
+        [0.99, 0.01],  # Incorrect, high confidence
+        [0.95, 0.05],  # Incorrect, high confidence
+        [0.60, 0.40],  # Correct, lower confidence
+        [0.55, 0.45]   # Correct, lower confidence
+    ])
+
+    y = np.array([1, 1, 0, 0])
+
+    result = excess_area_under_risk_coverage_curve(P, y)
+
+    assert result > 0
+def test_excess_aurc_zero_for_perfect_classifier():
+    from uqbench.metrics.selective import excess_area_under_risk_coverage_curve
+
+    P = np.array([
+        [0.90, 0.10],
+        [0.20, 0.80],
+        [0.85, 0.15],
+        [0.10, 0.90]
+    ])
+
+    y = np.array([0, 1, 0, 1])
+
+    result = excess_area_under_risk_coverage_curve(P, y)
+
+    assert np.isclose(result, 0.0, atol=1e-10)
+
+def test_excess_aurc_with_tied_confidence_scores():
+    from uqbench.metrics.selective import (
+        excess_area_under_risk_coverage_curve
+    )
+
+    # All samples have identical confidence.
+    # Predictions are class 0 for all samples.
+    P = np.array([
+        [0.80, 0.20],
+        [0.80, 0.20],
+        [0.80, 0.20],
+        [0.80, 0.20]
+    ])
+
+    # Two correct and two incorrect predictions.
+    y = np.array([0, 1, 0, 1])
+
+    result = excess_area_under_risk_coverage_curve(P, y)
+
+    assert result > 0.0
+    assert result <= 1.0

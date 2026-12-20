@@ -3,9 +3,16 @@ from .classification import (
     classification_report
 )
 
-__version__ = "0.3.0"
+from .metrics import (
+    thresholded_adaptive_calibration_error,
+    excess_area_under_risk_coverage_curve
+)
+
+__version__ = "0.4.0"
 
 __all__ = [
     "ClassificationReport",
-    "classification_report"
+    "classification_report",
+    "thresholded_adaptive_calibration_error",
+    "excess_area_under_risk_coverage_curve"
 ]
