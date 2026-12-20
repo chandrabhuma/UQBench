@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/chandrabhuma/UQBench">
-    <img src="https://img.shields.io/badge/version-0.3.0-blue.svg" alt="Version 0.3.0">
+    <img src="https://img.shields.io/badge/version-0.4.0-blue.svg" alt="Version 0.4.0">
   </a>
   <a href="https://github.com/chandrabhuma/UQBench/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License">
@@ -238,6 +238,7 @@ UQBench is under active development. Planned extensions include:
 
 | Version | Planned Features |
 |---|---|
+| v0.4.0 | TACE, E-AURC, classification report improvements, and public metric exports |
 | v0.3.0 | Advanced calibration evaluation and selective prediction |
 | v0.4.0 | TACE, E-AURC, classification report improvements, and public metric exports |
 | v0.5.0 | Conformal prediction evaluation |
@@ -250,6 +251,7 @@ UQBench v0.4.0 (under development) extends calibration and selective prediction 
 The current implementation has been validated using automated unit tests.
 
 - **v0.2.0:** 48 automated tests passed.
+- **v0.4.0:** 129 automated tests passed.
 - **v0.3.0:** 112 automated tests passed.
 - **v0.4.0 (development):** 129 automated tests passed.
 - Package build verified for source distribution and wheel.
