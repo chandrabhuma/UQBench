@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/chandrabhuma/UQBench">
-    <img src="https://img.shields.io/badge/version-0.4.0-blue.svg" alt="Version 0.4.0">
+    <img src="https://img.shields.io/badge/version-0.5.0-blue.svg" alt="Version 0.4.0">
   </a>
   <a href="https://github.com/chandrabhuma/UQBench/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License">

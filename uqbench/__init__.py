@@ -9,7 +9,7 @@ from .metrics import (
     conformal_prediction_metrics
 )
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
     "ClassificationReport",
