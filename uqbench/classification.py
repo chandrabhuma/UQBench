@@ -32,6 +32,10 @@ from uqbench.metrics.calibration import (
     rms_calibration_error,
     thresholded_adaptive_calibration_error
 )
+from uqbench.metrics.conformal import (
+    conformal_prediction_metrics
+)
+
 from uqbench.metrics.selective import (
     selective_prediction_metrics,
     risk_coverage_curve,
@@ -90,6 +94,8 @@ class ClassificationReport:
         self.adaptive_calibration_table = None
         self.classwise_calibration_table = None
         # Selective prediction results
+        self.conformal_metrics = None
+        self.conformal_prediction_sets = None
         self.selective_metrics = None
         self.accepted_mask = None
         self.risk_coverage_table = None
@@ -223,6 +229,12 @@ class ClassificationReport:
             if self.eaurc is not None:
                 print(f"{'Excess AURC (E-AURC)':<35} {self.eaurc:.4f}")
 
+        if self.conformal_metrics is not None:
+
+            print("\n5. Conformal Prediction Metrics")
+            print("-" * 65)
+            print(self.conformal_metrics.round(4).to_string())
+
     def __str__(self):
         """
         Return the readable classification report as a string.
@@ -249,6 +261,80 @@ class ClassificationReport:
 
     def sample_results(self):
         return self.per_sample.copy()
+
+
+    def conformal_prediction_results(self, prediction_sets):
+        """
+        Evaluate externally generated conformal prediction sets.
+
+        Parameters
+        ----------
+        prediction_sets : array-like of shape (n_samples, n_classes)
+            Boolean matrix indicating the classes included in each
+            prediction set.
+
+        Returns
+        -------
+        pandas.Series
+            Empirical coverage, average set size, singleton rate,
+            and empty set rate.
+        """
+
+        if self.y_true is None:
+            raise ValueError(
+                "Ground-truth labels are required for conformal prediction."
+            )
+
+        results = conformal_prediction_metrics(
+            prediction_sets,
+            self.y_true
+        )
+
+        self.conformal_metrics = pd.Series({
+            "Empirical Coverage": results["empirical_coverage"],
+            "Average Set Size": results["average_set_size"],
+            "Singleton Rate": results["singleton_rate"],
+            "Empty Set Rate": results["empty_set_rate"]
+        }, name="Value")
+
+        self.conformal_prediction_sets = np.asarray(
+            prediction_sets
+        ).copy()
+
+        return self.conformal_metrics.copy()
+
+
+    def plot_prediction_set_size_distribution(self, **kwargs):
+        """Plot the distribution of conformal prediction set sizes."""
+
+        if self.conformal_prediction_sets is None:
+            raise ValueError(
+                "Calculate conformal prediction results first."
+            )
+
+        from uqbench.plots import plot_prediction_set_size_distribution
+
+        return plot_prediction_set_size_distribution(
+            self.conformal_prediction_sets,
+            **kwargs
+        )
+
+    def plot_classwise_coverage(self, **kwargs):
+        """Plot empirical conformal prediction coverage for each class."""
+
+        if self.conformal_prediction_sets is None or self.y_true is None:
+            raise ValueError(
+                "Calculate conformal prediction results first."
+            )
+
+        from uqbench.plots import plot_classwise_coverage
+
+        return plot_classwise_coverage(
+            self.conformal_prediction_sets,
+            self.y_true,
+            class_names=self.class_names,
+            **kwargs
+        )
 
     def selective_prediction_results(self, threshold=0.5):
         """

@@ -24,3 +24,10 @@ __all__ = [
     "area_under_risk_coverage_curve",
     "excess_area_under_risk_coverage_curve"
 ]
+
+
+from .conformal import (
+    conformal_prediction_metrics
+)
+
+__all__.append("conformal_prediction_metrics")
