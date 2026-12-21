@@ -338,3 +338,78 @@ def test_classification_report_conformal_plots_before_evaluation():
     with pytest.raises(ValueError):
         report.plot_classwise_coverage()
 
+
+
+
+def test_classification_report_repeated_conformal_evaluation():
+    probabilities = np.array([
+        [0.8, 0.2],
+        [0.3, 0.7],
+        [0.6, 0.4]
+    ])
+
+    y_true = np.array([0, 1, 0])
+
+    report = ClassificationReport(probabilities, y_true)
+
+    first_sets = np.array([
+        [True, False],
+        [False, True],
+        [True, True]
+    ])
+
+    second_sets = np.array([
+        [True, True],
+        [False, True],
+        [False, True]
+    ])
+
+    report.conformal_prediction_results(first_sets)
+    report.conformal_prediction_results(second_sets)
+
+    assert np.array_equal(
+        report.conformal_prediction_sets,
+        second_sets
+    )
+
+    assert report.conformal_metrics["Empirical Coverage"] == pytest.approx(
+        2 / 3
+    )
+
+
+def test_classification_report_failed_evaluation_preserves_previous_results():
+    probabilities = np.array([
+        [0.8, 0.2],
+        [0.3, 0.7],
+        [0.6, 0.4]
+    ])
+
+    y_true = np.array([0, 1, 0])
+
+    report = ClassificationReport(probabilities, y_true)
+
+    valid_sets = np.array([
+        [True, False],
+        [False, True],
+        [True, True]
+    ])
+
+    report.conformal_prediction_results(valid_sets)
+
+    previous_metrics = report.conformal_metrics.copy()
+    previous_sets = report.conformal_prediction_sets.copy()
+
+    invalid_sets = np.array([
+        [True, False],
+        [False, True]
+    ])
+
+    with pytest.raises(ValueError):
+        report.conformal_prediction_results(invalid_sets)
+
+    assert report.conformal_metrics.equals(previous_metrics)
+
+    assert np.array_equal(
+        report.conformal_prediction_sets,
+        previous_sets
+    )

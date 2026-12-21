@@ -99,3 +99,49 @@ def test_classwise_coverage_invalid_class_names():
             y_true,
             class_names=["Only one name"]
         )
+
+
+
+def test_prediction_set_size_distribution_saves_file(tmp_path):
+    prediction_sets = np.array([
+        [True, False, False],
+        [True, True, False],
+        [False, False, True],
+        [False, False, False]
+    ], dtype=bool)
+
+    output_path = tmp_path / "set_size.png"
+
+    fig, ax = plot_prediction_set_size_distribution(
+        prediction_sets,
+        save_path=output_path
+    )
+
+    assert output_path.exists()
+    assert output_path.stat().st_size > 0
+
+    plt.close(fig)
+
+
+def test_classwise_coverage_saves_file(tmp_path):
+    prediction_sets = np.array([
+        [True, False],
+        [False, True],
+        [True, False],
+        [False, True]
+    ], dtype=bool)
+
+    y_true = np.array([0, 1, 0, 1])
+
+    output_path = tmp_path / "classwise_coverage.png"
+
+    fig, ax = plot_classwise_coverage(
+        prediction_sets,
+        y_true,
+        save_path=output_path
+    )
+
+    assert output_path.exists()
+    assert output_path.stat().st_size > 0
+
+    plt.close(fig)

@@ -290,7 +290,7 @@ The current implementation has been validated using automated unit tests.
 - **v0.2.0:** 48 automated tests passed.
 - **v0.3.0:** 112 automated tests passed.
 - **v0.4.0 (development):** 129 automated tests passed.
-- **v0.5.0 (development):** 157 automated tests passed, including conformal prediction evaluation and visualization tests.
+- **v0.5.0 (development):** 161 automated tests passed, including conformal prediction evaluation and visualization tests.
 - Package build verified for source distribution and wheel.
 - Distribution metadata checked using `twine check`.
 
