@@ -32,6 +32,10 @@ from uqbench.metrics.calibration import (
     rms_calibration_error,
     thresholded_adaptive_calibration_error
 )
+from uqbench.metrics.conformal import (
+    conformal_prediction_metrics
+)
+
 from uqbench.metrics.selective import (
     selective_prediction_metrics,
     risk_coverage_curve,
@@ -50,8 +54,30 @@ class ClassificationReport:
 
         self.n_samples, self.n_classes = self.probabilities.shape
 
-        if class_names is not None and len(class_names) != self.n_classes:
-            raise ValueError("Number of class names must match number of classes.")
+        if class_names is not None:
+            if not isinstance(class_names, (list, tuple, np.ndarray)):
+                raise TypeError(
+                    "class_names must be a list, tuple, or NumPy array."
+                )
+
+            if isinstance(class_names, np.ndarray) and class_names.ndim != 1:
+                raise ValueError("class_names must be one-dimensional.")
+
+            if len(class_names) != self.n_classes:
+                raise ValueError(
+                    "Number of class names must match number of classes."
+                )
+
+            if not all(isinstance(name, str) for name in class_names):
+                raise TypeError("All class names must be strings.")
+
+            class_names = [name.strip() for name in class_names]
+
+            if any(not name for name in class_names):
+                raise ValueError("Class names must not be empty.")
+
+            if len(set(class_names)) != len(class_names):
+                raise ValueError("Class names must be unique.")
 
         self.class_names = class_names
         self.predictions = np.argmax(self.probabilities, axis=1)
@@ -90,6 +116,8 @@ class ClassificationReport:
         self.adaptive_calibration_table = None
         self.classwise_calibration_table = None
         # Selective prediction results
+        self.conformal_metrics = None
+        self.conformal_prediction_sets = None
         self.selective_metrics = None
         self.accepted_mask = None
         self.risk_coverage_table = None
@@ -223,6 +251,12 @@ class ClassificationReport:
             if self.eaurc is not None:
                 print(f"{'Excess AURC (E-AURC)':<35} {self.eaurc:.4f}")
 
+        if self.conformal_metrics is not None:
+
+            print("\n5. Conformal Prediction Metrics")
+            print("-" * 65)
+            print(self.conformal_metrics.round(4).to_string())
+
     def __str__(self):
         """
         Return the readable classification report as a string.
@@ -249,6 +283,80 @@ class ClassificationReport:
 
     def sample_results(self):
         return self.per_sample.copy()
+
+
+    def conformal_prediction_results(self, prediction_sets):
+        """
+        Evaluate externally generated conformal prediction sets.
+
+        Parameters
+        ----------
+        prediction_sets : array-like of shape (n_samples, n_classes)
+            Boolean matrix indicating the classes included in each
+            prediction set.
+
+        Returns
+        -------
+        pandas.Series
+            Empirical coverage, average set size, singleton rate,
+            and empty set rate.
+        """
+
+        if self.y_true is None:
+            raise ValueError(
+                "Ground-truth labels are required for conformal prediction."
+            )
+
+        results = conformal_prediction_metrics(
+            prediction_sets,
+            self.y_true
+        )
+
+        self.conformal_metrics = pd.Series({
+            "Empirical Coverage": results["empirical_coverage"],
+            "Average Set Size": results["average_set_size"],
+            "Singleton Rate": results["singleton_rate"],
+            "Empty Set Rate": results["empty_set_rate"]
+        }, name="Value")
+
+        self.conformal_prediction_sets = np.asarray(
+            prediction_sets
+        ).copy()
+
+        return self.conformal_metrics.copy()
+
+
+    def plot_prediction_set_size_distribution(self, **kwargs):
+        """Plot the distribution of conformal prediction set sizes."""
+
+        if self.conformal_prediction_sets is None:
+            raise ValueError(
+                "Calculate conformal prediction results first."
+            )
+
+        from uqbench.plots import plot_prediction_set_size_distribution
+
+        return plot_prediction_set_size_distribution(
+            self.conformal_prediction_sets,
+            **kwargs
+        )
+
+    def plot_classwise_coverage(self, **kwargs):
+        """Plot empirical conformal prediction coverage for each class."""
+
+        if self.conformal_prediction_sets is None or self.y_true is None:
+            raise ValueError(
+                "Calculate conformal prediction results first."
+            )
+
+        from uqbench.plots import plot_classwise_coverage
+
+        return plot_classwise_coverage(
+            self.conformal_prediction_sets,
+            self.y_true,
+            class_names=self.class_names,
+            **kwargs
+        )
 
     def selective_prediction_results(self, threshold=0.5):
         """
@@ -479,6 +587,15 @@ class ClassificationReport:
                         "Value": value
                     })
 
+            # Conformal prediction metrics
+            if self.conformal_metrics is not None:
+                for metric, value in self.conformal_metrics.items():
+                    summary_rows.append({
+                        "Metric Group": "Conformal Prediction",
+                        "Metric": metric,
+                        "Value": value
+                    })
+
             summary_path = csv_dir / "summary_metrics.csv"
             pd.DataFrame(summary_rows).to_csv(summary_path, index=False)
             exported_files["summary_metrics"] = str(summary_path)
@@ -538,6 +655,50 @@ class ClassificationReport:
                 exported_files["risk_coverage_results"] = str(
                     risk_coverage_path
                 )
+
+            # Conformal prediction results
+            if self.conformal_prediction_sets is not None:
+                prediction_sets = self.conformal_prediction_sets
+
+                covered = prediction_sets[
+                    np.arange(self.n_samples), self.y_true
+                ]
+
+                conformal_data = {
+                    "true_class": self.y_true,
+                    "prediction_set_size": np.sum(
+                        prediction_sets, axis=1
+                    ),
+                    "covered": covered
+                }
+
+                if self.class_names is not None:
+                    class_columns = [
+                        f"class_{i} ({name})"
+                        for i, name in enumerate(self.class_names)
+                    ]
+                else:
+                    class_columns = [
+                        f"class_{i}" for i in range(self.n_classes)
+                    ]
+
+                for class_index, column_name in enumerate(class_columns):
+                    conformal_data[column_name] = prediction_sets[
+                        :, class_index
+                    ]
+
+                conformal_path = (
+                    csv_dir / "conformal_prediction_results.csv"
+                )
+
+                pd.DataFrame(conformal_data).to_csv(
+                    conformal_path, index=False
+                )
+
+                exported_files["conformal_prediction_results"] = str(
+                    conformal_path
+                )
+
         # --------------------------------------------------
         # 2. Export plots
         # --------------------------------------------------
@@ -575,6 +736,16 @@ class ClassificationReport:
                 plot_functions["risk_coverage_curve"] = (
                     self.plot_risk_coverage_curve
                 )
+
+            # Conformal prediction plots
+            if self.conformal_prediction_sets is not None:
+                plot_functions["conformal_set_size_distribution"] = (
+                    self.plot_prediction_set_size_distribution
+                )
+                plot_functions["conformal_classwise_coverage"] = (
+                    self.plot_classwise_coverage
+                )
+
             for plot_name, plot_function in plot_functions.items():
 
                 first_format = plot_formats[0]
