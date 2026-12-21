@@ -565,6 +565,15 @@ class ClassificationReport:
                         "Value": value
                     })
 
+            # Conformal prediction metrics
+            if self.conformal_metrics is not None:
+                for metric, value in self.conformal_metrics.items():
+                    summary_rows.append({
+                        "Metric Group": "Conformal Prediction",
+                        "Metric": metric,
+                        "Value": value
+                    })
+
             summary_path = csv_dir / "summary_metrics.csv"
             pd.DataFrame(summary_rows).to_csv(summary_path, index=False)
             exported_files["summary_metrics"] = str(summary_path)
@@ -624,6 +633,50 @@ class ClassificationReport:
                 exported_files["risk_coverage_results"] = str(
                     risk_coverage_path
                 )
+
+            # Conformal prediction results
+            if self.conformal_prediction_sets is not None:
+                prediction_sets = self.conformal_prediction_sets
+
+                covered = prediction_sets[
+                    np.arange(self.n_samples), self.y_true
+                ]
+
+                conformal_data = {
+                    "true_class": self.y_true,
+                    "prediction_set_size": np.sum(
+                        prediction_sets, axis=1
+                    ),
+                    "covered": covered
+                }
+
+                if self.class_names is not None:
+                    class_columns = [
+                        f"class_{i} ({name})"
+                        for i, name in enumerate(self.class_names)
+                    ]
+                else:
+                    class_columns = [
+                        f"class_{i}" for i in range(self.n_classes)
+                    ]
+
+                for class_index, column_name in enumerate(class_columns):
+                    conformal_data[column_name] = prediction_sets[
+                        :, class_index
+                    ]
+
+                conformal_path = (
+                    csv_dir / "conformal_prediction_results.csv"
+                )
+
+                pd.DataFrame(conformal_data).to_csv(
+                    conformal_path, index=False
+                )
+
+                exported_files["conformal_prediction_results"] = str(
+                    conformal_path
+                )
+
         # --------------------------------------------------
         # 2. Export plots
         # --------------------------------------------------
@@ -661,6 +714,16 @@ class ClassificationReport:
                 plot_functions["risk_coverage_curve"] = (
                     self.plot_risk_coverage_curve
                 )
+
+            # Conformal prediction plots
+            if self.conformal_prediction_sets is not None:
+                plot_functions["conformal_set_size_distribution"] = (
+                    self.plot_prediction_set_size_distribution
+                )
+                plot_functions["conformal_classwise_coverage"] = (
+                    self.plot_classwise_coverage
+                )
+
             for plot_name, plot_function in plot_functions.items():
 
                 first_format = plot_formats[0]

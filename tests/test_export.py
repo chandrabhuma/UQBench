@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 import matplotlib.pyplot as plt
 
@@ -116,3 +117,79 @@ def test_export_empty_formats(tmp_path, test_data):
             output_dir=str(tmp_path),
             formats=[]
         )
+
+
+def test_export_with_conformal_results(tmp_path, test_data, monkeypatch):
+
+    monkeypatch.setattr(plt, "show", lambda: None)
+
+    probabilities, y_true = test_data
+
+    class_names = ["covered", "true_class", "prediction_set_size", "Class_D"]
+
+    report = classification_report(
+        probabilities=probabilities,
+        y_true=y_true,
+        class_names=class_names
+    )
+
+    # Create valid Boolean prediction sets.
+    prediction_sets = probabilities >= 0.15
+
+    # Ensure every sample's true class is included.
+    prediction_sets[np.arange(len(y_true)), y_true] = True
+
+    report.conformal_prediction_results(prediction_sets)
+
+    exported = report.export_results(
+        output_dir=str(tmp_path),
+        formats=["csv", "png", "pdf"]
+    )
+
+    expected_keys = [
+        "conformal_prediction_results",
+        "conformal_set_size_distribution_png",
+        "conformal_set_size_distribution_pdf",
+        "conformal_classwise_coverage_png",
+        "conformal_classwise_coverage_pdf"
+    ]
+
+    for key in expected_keys:
+        assert key in exported
+        assert Path(exported[key]).exists()
+
+    # Verify per-sample conformal CSV.
+    conformal_df = pd.read_csv(
+        exported["conformal_prediction_results"]
+    )
+
+    expected_columns = [
+        "true_class",
+        "prediction_set_size",
+        "covered",
+        *[
+            f"class_{i} ({name})"
+            for i, name in enumerate(class_names)
+        ]
+    ]
+
+    assert list(conformal_df.columns) == expected_columns
+    assert len(conformal_df) == len(y_true)
+    assert conformal_df["covered"].all()
+
+    # Verify aggregate conformal metrics in summary CSV.
+    summary_df = pd.read_csv(
+        exported["summary_metrics"]
+    )
+
+    conformal_summary = summary_df[
+        summary_df["Metric Group"] == "Conformal Prediction"
+    ]
+
+    assert len(conformal_summary) == 4
+    assert set(conformal_summary["Metric"]) == {
+        "Empirical Coverage",
+        "Average Set Size",
+        "Singleton Rate",
+        "Empty Set Rate"
+    }
