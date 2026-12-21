@@ -54,8 +54,30 @@ class ClassificationReport:
 
         self.n_samples, self.n_classes = self.probabilities.shape
 
-        if class_names is not None and len(class_names) != self.n_classes:
-            raise ValueError("Number of class names must match number of classes.")
+        if class_names is not None:
+            if not isinstance(class_names, (list, tuple, np.ndarray)):
+                raise TypeError(
+                    "class_names must be a list, tuple, or NumPy array."
+                )
+
+            if isinstance(class_names, np.ndarray) and class_names.ndim != 1:
+                raise ValueError("class_names must be one-dimensional.")
+
+            if len(class_names) != self.n_classes:
+                raise ValueError(
+                    "Number of class names must match number of classes."
+                )
+
+            if not all(isinstance(name, str) for name in class_names):
+                raise TypeError("All class names must be strings.")
+
+            class_names = [name.strip() for name in class_names]
+
+            if any(not name for name in class_names):
+                raise ValueError("Class names must not be empty.")
+
+            if len(set(class_names)) != len(class_names):
+                raise ValueError("Class names must be unique.")
 
         self.class_names = class_names
         self.predictions = np.argmax(self.probabilities, axis=1)

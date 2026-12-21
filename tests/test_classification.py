@@ -279,3 +279,45 @@ def test_summary_displays_tace(sample_data, capsys):
     output = capsys.readouterr().out
 
     assert "Thresholded Adaptive Calibration Error" in output
+
+def test_class_names_are_normalized(sample_data):
+    P, y = sample_data
+
+    report = classification_report(
+        P, y, class_names=[" Class A ", "Class B", " Class C"]
+    )
+
+    assert report.class_names == ["Class A", "Class B", "Class C"]
+
+
+@pytest.mark.parametrize(
+    "names, error",
+    [
+        (["Class A", "Class B"], ValueError),
+        (["Class A", "", "Class C"], ValueError),
+        (["Class A", "   ", "Class C"], ValueError),
+        (["Class A", "Class A", "Class C"], ValueError),
+        (["Class A", 2, "Class C"], TypeError),
+    ]
+)
+def test_invalid_class_names(sample_data, names, error):
+    P, y = sample_data
+
+    with pytest.raises(error):
+        classification_report(P, y, class_names=names)
+
+
+def test_class_names_reject_unsupported_container(sample_data):
+    P, y = sample_data
+
+    with pytest.raises(TypeError):
+        classification_report(P, y, class_names="ABC")
+
+
+def test_class_names_reject_multidimensional_array(sample_data):
+    P, y = sample_data
+
+    names = np.array([["Class A", "Class B", "Class C"]])
+
+    with pytest.raises(ValueError):
+        classification_report(P, y, class_names=names)
