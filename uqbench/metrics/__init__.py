@@ -13,6 +13,10 @@ from .selective import (
     excess_area_under_risk_coverage_curve
 )
 
+from .conformal import (
+    conformal_prediction_metrics
+)
+
 __all__ = [
     "calibration_errors",
     "adaptive_calibration_error",
@@ -22,12 +26,6 @@ __all__ = [
     "selective_prediction_metrics",
     "risk_coverage_curve",
     "area_under_risk_coverage_curve",
-    "excess_area_under_risk_coverage_curve"
+    "excess_area_under_risk_coverage_curve",
+    "conformal_prediction_metrics"
 ]
-
-
-from .conformal import (
-    conformal_prediction_metrics
-)
-
-__all__.append("conformal_prediction_metrics")
