@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/chandrabhuma/UQBench">
-    <img src="https://img.shields.io/badge/version-0.3.0-blue.svg" alt="Version 0.3.0">
+    <img src="https://img.shields.io/badge/version-0.4.0-blue.svg" alt="Version 0.4.0">
   </a>
   <a href="https://github.com/chandrabhuma/UQBench/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License">
@@ -252,6 +252,9 @@ The exported results include:
 | `adaptive_calibration_results.csv` | Adaptive calibration results. |
 | `classwise_calibration_results.csv` | Classwise calibration results. |
 | `risk_coverage_results.csv` | Risk–coverage values and AURC when ground-truth labels are available. |
+| `conformal_prediction_results.csv` | Sample-level conformal prediction sets, set sizes, and coverage indicators (when conformal evaluation is performed). |
+| `conformal_set_size_distribution.png` / `.pdf` | Prediction-set size distribution (when conformal evaluation is performed). |
+| `conformal_classwise_coverage.png` / `.pdf` | Class-wise empirical coverage visualization (when conformal evaluation is performed). |
 | Confidence Distribution | Visualization of prediction confidence. |
 | Uncertainty Distribution | Visualization of predictive uncertainty. |
 | Reliability Diagram | Fixed-bin calibration visualization. |
@@ -278,10 +281,10 @@ UQBench is under active development. Planned extensions include:
 |---|---|
 | v0.3.0 | Advanced calibration evaluation and selective prediction |
 | v0.4.0 | TACE, E-AURC, classification report improvements, and public metric exports |
-| v0.5.0 | Conformal prediction evaluation |
+| v0.5.0 | Conformal prediction evaluation, visualization, and result export integration |
 | Future releases | Regression uncertainty and distribution-shift evaluation |
 
-UQBench v0.5.0 development introduces conformal prediction evaluation, including prediction-set metrics, class-wise coverage, and diagnostic visualizations.
+UQBench v0.5.0 development introduces conformal prediction evaluation, including prediction-set metrics, class-wise coverage, diagnostic visualizations, and integration with result exports.
 
 ## Testing and Validation
 
@@ -290,7 +293,7 @@ The current implementation has been validated using automated unit tests.
 - **v0.2.0:** 48 automated tests passed.
 - **v0.3.0:** 112 automated tests passed.
 - **v0.4.0 (development):** 129 automated tests passed.
-- **v0.5.0 (development):** 161 automated tests passed, including conformal prediction evaluation and visualization tests.
+- **v0.5.0 (development):** 170 automated tests passed, including conformal prediction evaluation, visualization, export integration, and class-name validation.
 - Package build verified for source distribution and wheel.
 - Distribution metadata checked using `twine check`.
 
