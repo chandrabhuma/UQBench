@@ -359,6 +359,21 @@ You can contribute by:
 
 Please use the GitHub Issues section to report problems or suggest improvements.
 
+## 📚 References
+
+1. Shannon, C. E. (1948). A Mathematical Theory of Communication. *Bell System Technical Journal*.
+
+2. Brier, G. W. (1950). Verification of Forecasts Expressed in Terms of Probability. *Monthly Weather Review*.
+
+3. Guo, C., et al. (2017). On Calibration of Modern Neural Networks. *Proceedings of ICML*.
+
+4. Naeini, M. P., Cooper, G. F., and Hauskrecht, M. (2015). Obtaining Well Calibrated Probabilities Using Bayesian Binning. *AAAI*.
+
+5. Geifman, Y., and El-Yaniv, R. (2017). Selective Classification for Deep Neural Networks. *NeurIPS Workshop*.
+
+6. Angelopoulos, A. N., and Bates, S. (2023). A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification. *Foundations and Trends in Machine Learning*.
+
+
 ## 📚 Citation
 
 If you use UQBench in your research, please cite the repository:
